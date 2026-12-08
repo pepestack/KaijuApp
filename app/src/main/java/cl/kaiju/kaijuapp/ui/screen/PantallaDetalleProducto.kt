@@ -35,7 +35,7 @@ import cl.kaiju.kaijuapp.R
 import cl.kaiju.kaijuapp.model.Movimiento
 import cl.kaiju.kaijuapp.model.Producto
 import cl.kaiju.kaijuapp.model.TipoMovimiento
-import cl.kaiju.kaijuapp.repository.DatosDePrueba
+import cl.kaiju.kaijuapp.database.DatosDePrueba
 import cl.kaiju.kaijuapp.ui.components.EstadoVacio
 import cl.kaiju.kaijuapp.ui.components.IndicadorStock
 import cl.kaiju.kaijuapp.ui.components.etiqueta
@@ -129,6 +129,13 @@ private fun DatosProducto(producto: Producto) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            producto.codigoBarras?.let {
+                Text(
+                    text = stringResource(R.string.producto_codigo_barras, it),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 text = stringResource(R.string.producto_categoria, producto.categoria),
                 style = MaterialTheme.typography.bodyMedium

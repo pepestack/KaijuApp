@@ -22,11 +22,13 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,8 +37,11 @@ import cl.kaiju.kaijuapp.R
 import cl.kaiju.kaijuapp.model.FormularioMovimientoErrores
 import cl.kaiju.kaijuapp.model.FormularioMovimientoEstado
 import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.MonsterUiState
+import cl.kaiju.kaijuapp.data.model.MonsterDto
+import cl.kaiju.kaijuapp.ui.components.TarjetaMonstruo
 import cl.kaiju.kaijuapp.model.TipoMovimiento
-import cl.kaiju.kaijuapp.repository.DatosDePrueba
+import cl.kaiju.kaijuapp.database.DatosDePrueba
 import cl.kaiju.kaijuapp.ui.components.CampoFormulario
 import cl.kaiju.kaijuapp.ui.components.SelectorDesplegable
 import cl.kaiju.kaijuapp.ui.components.etiqueta
@@ -52,11 +57,17 @@ fun PantallaMovimiento(
     estado: FormularioMovimientoEstado,
     productos: List<Producto>,
     tiposPermitidos: List<TipoMovimiento>,
+    guardando: Boolean,
     onProductoChange: (String) -> Unit,
+    onEscanear: () -> Unit,
     onTipoChange: (TipoMovimiento) -> Unit,
     onCantidadChange: (String) -> Unit,
     onMotivoChange: (String) -> Unit,
     onRegistrar: () -> Unit,
+    monstruo: MonsterUiState,
+    onImagenMonstruoFallida: (String, Int) -> Unit,
+    onReintentarMonstruo: () -> Unit,
+    onReintentarImagenMonstruo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val errores = estado.errores
@@ -86,6 +97,18 @@ fun PantallaMovimiento(
                 error = errores.producto,
                 ayuda = productoSeleccionado?.let { stringResource(R.string.producto_stock, it.stockActual) }
             )
+            // Alternativa al desplegable: el producto encontrado queda elegido en el selector
+            OutlinedButton(onClick = onEscanear, modifier = Modifier.fillMaxWidth()) {
+                Icon(
+                    painterResource(R.drawable.ic_codigo_barras),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize)
+                )
+                Text(
+                    text = stringResource(R.string.escanear_codigo_barras),
+                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing)
+                )
+            }
 
             Text(
                 text = stringResource(R.string.campo_tipo_movimiento),
@@ -144,6 +167,8 @@ fun PantallaMovimiento(
             )
             Button(
                 onClick = onRegistrar,
+                // desactivado mientras se registra asi un doble clic no registra dos veces
+                enabled = !guardando,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp)
@@ -154,24 +179,54 @@ fun PantallaMovimiento(
                     modifier = Modifier.padding(start = ButtonDefaults.IconSpacing)
                 )
             }
+            TarjetaMonstruo(
+                estado = monstruo,
+                onImagenFallida = onImagenMonstruoFallida,
+                onReintentar = onReintentarMonstruo,
+                onReintentarImagen = onReintentarImagenMonstruo,
+                modifier = Modifier.padding(top = 16.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun MovimientoPreview(estado: FormularioMovimientoEstado, tiposPermitidos: List<TipoMovimiento>) {
+private fun MovimientoPreview(
+    estado: FormularioMovimientoEstado,
+    tiposPermitidos: List<TipoMovimiento>,
+    monstruo: MonsterUiState = MonsterUiState()
+) {
     KaijuAppTheme {
         PantallaMovimiento(
             estado = estado,
             productos = DatosDePrueba.productos,
             tiposPermitidos = tiposPermitidos,
+            guardando = false,
             onProductoChange = {},
+            onEscanear = {},
             onTipoChange = {},
             onCantidadChange = {},
             onMotivoChange = {},
-            onRegistrar = {}
+            onRegistrar = {},
+            monstruo = monstruo,
+            onImagenMonstruoFallida = { _, _ -> },
+            onReintentarMonstruo = {},
+            onReintentarImagenMonstruo = {}
         )
     }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 960)
+@Composable
+private fun PantallaMovimientoConMonstruoPreview() {
+    MovimientoPreview(
+        estado = FormularioMovimientoEstado(),
+        tiposPermitidos = TipoMovimiento.entries,
+        monstruo = MonsterUiState(
+            monstruo = MonsterDto(1002, "Poring", 1, "Plant", "Water 1", 55, ""),
+            errorImagen = true
+        )
+    )
 }
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)
