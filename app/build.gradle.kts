@@ -59,6 +59,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Mide la cobertura de las pruebas unitarias: ./gradlew createDebugUnitTestCoverageReport
+            enableUnitTestCoverage = true
+        }
         release {
             if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
             optimization {
