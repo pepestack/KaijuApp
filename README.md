@@ -206,7 +206,7 @@ Resultando en estos archivos:
 | Documentación técnica (PDF) | [DSY1105_002D_Equipo03_Documentacion_Tecnica.pdf](docs/DSY1105_002D_Equipo03_Documentacion_Tecnica.pdf) |
 | Informe de pruebas y cobertura (PDF) | [DSY1105_002D_Equipo03_Informe_Testing.pdf](docs/DSY1105_002D_Equipo03_Informe_Testing.pdf) |
 | Reporte HTML de cobertura (JaCoCo) | [docs/cobertura-html/index.html](docs/cobertura-html/index.html) |
-| Video EFT | _Pendiente: agregar el enlace directo al MP4 en Drive_ |
+| Video EFT | [Ver video EFT (MP4)](https://drive.google.com/file/d/1XiGcj6k9uDP0aQKUPGXionjvhnaS9Xro/view) |
 
 Las fuentes de los PDF están en `docs/Documentacion_Tecnica.md` y `docs/Informe_Testing.md`, y las capturas en `docs/capturas/`. Para regenerar un PDF después de editarlo, ver las instrucciones al inicio de `docs/generar_pdf.py`. Los PDF también se suben a la carpeta de Drive del equipo.
 
