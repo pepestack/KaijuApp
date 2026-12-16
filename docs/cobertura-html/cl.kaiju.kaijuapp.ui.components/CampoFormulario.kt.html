@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CampoFormulario.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.components</a> &gt; <span class="el_source">CampoFormulario.kt</span></div><h1>CampoFormulario.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.components
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import cl.kaiju.kaijuapp.R
+
+/** Campo de texto con ícono y error visible; el mensaje de error lo decide el ViewModel. */
+<span class="nc bnc" id="L21" title="All 2 branches missed.">@Composable</span>
+fun CampoFormulario(
+    valor: String,
+    onValorChange: (String) -&gt; Unit,
+    etiqueta: String,
+    icono: ImageVector,
+<span class="nc bnc" id="L27" title="All 2 branches missed.">    modifier: Modifier = Modifier,</span>
+<span class="nc bnc" id="L28" title="All 2 branches missed.">    error: String? = null,</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">    ayuda: String? = null,</span>
+    // Permite marcar el campo en rojo sin mensaje propio (por ejemplo credenciales inválidas).
+<span class="nc bnc" id="L31" title="All 4 branches missed.">    conError: Boolean = error != null,</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">    tipoTeclado: KeyboardType = KeyboardType.Text,</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">    soloLectura: Boolean = false,</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">    lineasMaximas: Int = 1,</span>
+    // Oculta lo escrito y usa el teclado de contraseñas.
+<span class="nc bnc" id="L36" title="All 2 branches missed.">    esContrasena: Boolean = false,</span>
+    // Botón opcional al final del campo (por ejemplo escanear); el ícono de error tiene prioridad.
+<span class="nc" id="L38">    accion: (@Composable () -&gt; Unit)? = null</span>
+<span class="nc bnc" id="L39" title="All 6 branches missed.">) {</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">    val textoApoyo = error ?: ayuda</span>
+<span class="nc" id="L41">    OutlinedTextField(</span>
+<span class="nc" id="L42">        value = valor,</span>
+<span class="nc" id="L43">        onValueChange = onValorChange,</span>
+<span class="nc" id="L44">        modifier = modifier.fillMaxWidth(),</span>
+<span class="nc" id="L45">        label = { Text(etiqueta) },</span>
+<span class="nc" id="L46">        leadingIcon = { Icon(icono, contentDescription = null) },</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        trailingIcon = if (conError) {</span>
+<span class="nc" id="L48">            { Icon(Icons.Filled.Warning, contentDescription = stringResource(R.string.campo_con_error)) }</span>
+<span class="nc" id="L49">        } else accion,</span>
+<span class="nc" id="L50">        isError = conError,</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        supportingText = if (textoApoyo != null) {</span>
+<span class="nc" id="L52">            { Text(textoApoyo) }</span>
+<span class="nc" id="L53">        } else null,</span>
+<span class="nc" id="L54">        readOnly = soloLectura,</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        visualTransformation = if (esContrasena) PasswordVisualTransformation() else VisualTransformation.None,</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        singleLine = lineasMaximas == 1,</span>
+<span class="nc" id="L57">        maxLines = lineasMaximas,</span>
+<span class="nc" id="L58">        keyboardOptions = KeyboardOptions(</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            keyboardType = if (esContrasena) KeyboardType.Password else tipoTeclado,</span>
+<span class="nc" id="L60">            imeAction = ImeAction.Next</span>
+        )
+    )
+<span class="nc" id="L63">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

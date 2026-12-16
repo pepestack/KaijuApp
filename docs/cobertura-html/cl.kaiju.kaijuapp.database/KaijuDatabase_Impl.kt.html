@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KaijuDatabase_Impl.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.database</a> &gt; <span class="el_source">KaijuDatabase_Impl.kt</span></div><h1>KaijuDatabase_Impl.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.database
+
+import androidx.room.InvalidationTracker
+import androidx.room.RoomOpenDelegate
+import androidx.room.migration.AutoMigrationSpec
+import androidx.room.migration.Migration
+import androidx.room.util.TableInfo
+import androidx.room.util.TableInfo.Companion.read
+import androidx.room.util.dropFtsSyncTriggers
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
+import javax.`annotation`.processing.Generated
+import kotlin.Lazy
+import kotlin.String
+import kotlin.Suppress
+import kotlin.collections.List
+import kotlin.collections.Map
+import kotlin.collections.MutableList
+import kotlin.collections.MutableMap
+import kotlin.collections.MutableSet
+import kotlin.collections.Set
+import kotlin.collections.mutableListOf
+import kotlin.collections.mutableMapOf
+import kotlin.collections.mutableSetOf
+import kotlin.reflect.KClass
+
+<span class="nc" id="L27">@Generated(value = [&quot;androidx.room.RoomProcessor&quot;])</span>
+@Suppress(names = [&quot;UNCHECKED_CAST&quot;, &quot;DEPRECATION&quot;, &quot;REDUNDANT_PROJECTION&quot;, &quot;REMOVAL&quot;])
+<span class="nc" id="L29">public class KaijuDatabase_Impl : KaijuDatabase() {</span>
+<span class="nc" id="L30">  private val _inventarioDao: Lazy&lt;InventarioDao&gt; = lazy {</span>
+<span class="nc" id="L31">    InventarioDao_Impl(this)</span>
+  }
+
+  protected override fun createOpenDelegate(): RoomOpenDelegate {
+<span class="nc" id="L35">    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(2, &quot;df438098a11f8c6c12f2474837d88f80&quot;, &quot;0eaaa6221051568c23dfa7f1286d1bbc&quot;) {</span>
+      public override fun createAllTables(connection: SQLiteConnection) {
+<span class="nc" id="L37">        connection.execSQL(&quot;CREATE TABLE IF NOT EXISTS `productos` (`codigo` TEXT NOT NULL, `nombre` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `categoria` TEXT NOT NULL, `tipo` TEXT NOT NULL, `precio` INTEGER NOT NULL, `stockActual` INTEGER NOT NULL, `stockMinimo` INTEGER NOT NULL, `detalle` TEXT, `codigoBarras` TEXT, PRIMARY KEY(`codigo`))&quot;)</span>
+<span class="nc" id="L38">        connection.execSQL(&quot;CREATE UNIQUE INDEX IF NOT EXISTS `index_productos_codigoBarras` ON `productos` (`codigoBarras`)&quot;)</span>
+<span class="nc" id="L39">        connection.execSQL(&quot;CREATE TABLE IF NOT EXISTS `movimientos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `codigoProducto` TEXT NOT NULL, `tipo` TEXT NOT NULL, `cantidad` INTEGER NOT NULL, `motivo` TEXT, `fecha` INTEGER NOT NULL, `usuario` INTEGER NOT NULL)&quot;)</span>
+<span class="nc" id="L40">        connection.execSQL(&quot;CREATE TABLE IF NOT EXISTS `usuarios` (`id` INTEGER NOT NULL, `nombre` TEXT NOT NULL, `rol` TEXT NOT NULL, PRIMARY KEY(`id`))&quot;)</span>
+<span class="nc" id="L41">        connection.execSQL(&quot;CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)&quot;)</span>
+<span class="nc" id="L42">        connection.execSQL(&quot;INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'df438098a11f8c6c12f2474837d88f80')&quot;)</span>
+<span class="nc" id="L43">      }</span>
+
+      public override fun dropAllTables(connection: SQLiteConnection) {
+<span class="nc" id="L46">        connection.execSQL(&quot;DROP TABLE IF EXISTS `productos`&quot;)</span>
+<span class="nc" id="L47">        connection.execSQL(&quot;DROP TABLE IF EXISTS `movimientos`&quot;)</span>
+<span class="nc" id="L48">        connection.execSQL(&quot;DROP TABLE IF EXISTS `usuarios`&quot;)</span>
+<span class="nc" id="L49">      }</span>
+
+      public override fun onCreate(connection: SQLiteConnection) {
+<span class="nc" id="L52">      }</span>
+
+      public override fun onOpen(connection: SQLiteConnection) {
+<span class="nc" id="L55">        internalInitInvalidationTracker(connection)</span>
+<span class="nc" id="L56">      }</span>
+
+      public override fun onPreMigrate(connection: SQLiteConnection) {
+<span class="nc" id="L59">        dropFtsSyncTriggers(connection)</span>
+<span class="nc" id="L60">      }</span>
+
+      public override fun onPostMigrate(connection: SQLiteConnection) {
+<span class="nc" id="L63">      }</span>
+
+      public override fun onValidateSchema(connection: SQLiteConnection): RoomOpenDelegate.ValidationResult {
+<span class="nc" id="L66">        val _columnsProductos: MutableMap&lt;String, TableInfo.Column&gt; = mutableMapOf()</span>
+<span class="nc" id="L67">        _columnsProductos.put(&quot;codigo&quot;, TableInfo.Column(&quot;codigo&quot;, &quot;TEXT&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L68">        _columnsProductos.put(&quot;nombre&quot;, TableInfo.Column(&quot;nombre&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L69">        _columnsProductos.put(&quot;descripcion&quot;, TableInfo.Column(&quot;descripcion&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L70">        _columnsProductos.put(&quot;categoria&quot;, TableInfo.Column(&quot;categoria&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L71">        _columnsProductos.put(&quot;tipo&quot;, TableInfo.Column(&quot;tipo&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L72">        _columnsProductos.put(&quot;precio&quot;, TableInfo.Column(&quot;precio&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L73">        _columnsProductos.put(&quot;stockActual&quot;, TableInfo.Column(&quot;stockActual&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L74">        _columnsProductos.put(&quot;stockMinimo&quot;, TableInfo.Column(&quot;stockMinimo&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L75">        _columnsProductos.put(&quot;detalle&quot;, TableInfo.Column(&quot;detalle&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L76">        _columnsProductos.put(&quot;codigoBarras&quot;, TableInfo.Column(&quot;codigoBarras&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L77">        val _foreignKeysProductos: MutableSet&lt;TableInfo.ForeignKey&gt; = mutableSetOf()</span>
+<span class="nc" id="L78">        val _indicesProductos: MutableSet&lt;TableInfo.Index&gt; = mutableSetOf()</span>
+<span class="nc" id="L79">        _indicesProductos.add(TableInfo.Index(&quot;index_productos_codigoBarras&quot;, true, listOf(&quot;codigoBarras&quot;), listOf(&quot;ASC&quot;)))</span>
+<span class="nc" id="L80">        val _infoProductos: TableInfo = TableInfo(&quot;productos&quot;, _columnsProductos, _foreignKeysProductos, _indicesProductos)</span>
+<span class="nc" id="L81">        val _existingProductos: TableInfo = read(connection, &quot;productos&quot;)</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        if (!_infoProductos.equals(_existingProductos)) {</span>
+<span class="nc" id="L83">          return RoomOpenDelegate.ValidationResult(false, &quot;&quot;&quot;</span>
+              |productos(cl.kaiju.kaijuapp.model.Producto).
+              | Expected:
+<span class="nc" id="L86">              |&quot;&quot;&quot;.trimMargin() + _infoProductos + &quot;&quot;&quot;</span>
+              |
+              | Found:
+<span class="nc" id="L89">              |&quot;&quot;&quot;.trimMargin() + _existingProductos)</span>
+        }
+<span class="nc" id="L91">        val _columnsMovimientos: MutableMap&lt;String, TableInfo.Column&gt; = mutableMapOf()</span>
+<span class="nc" id="L92">        _columnsMovimientos.put(&quot;id&quot;, TableInfo.Column(&quot;id&quot;, &quot;INTEGER&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L93">        _columnsMovimientos.put(&quot;codigoProducto&quot;, TableInfo.Column(&quot;codigoProducto&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L94">        _columnsMovimientos.put(&quot;tipo&quot;, TableInfo.Column(&quot;tipo&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L95">        _columnsMovimientos.put(&quot;cantidad&quot;, TableInfo.Column(&quot;cantidad&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L96">        _columnsMovimientos.put(&quot;motivo&quot;, TableInfo.Column(&quot;motivo&quot;, &quot;TEXT&quot;, false, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L97">        _columnsMovimientos.put(&quot;fecha&quot;, TableInfo.Column(&quot;fecha&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L98">        _columnsMovimientos.put(&quot;usuario&quot;, TableInfo.Column(&quot;usuario&quot;, &quot;INTEGER&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L99">        val _foreignKeysMovimientos: MutableSet&lt;TableInfo.ForeignKey&gt; = mutableSetOf()</span>
+<span class="nc" id="L100">        val _indicesMovimientos: MutableSet&lt;TableInfo.Index&gt; = mutableSetOf()</span>
+<span class="nc" id="L101">        val _infoMovimientos: TableInfo = TableInfo(&quot;movimientos&quot;, _columnsMovimientos, _foreignKeysMovimientos, _indicesMovimientos)</span>
+<span class="nc" id="L102">        val _existingMovimientos: TableInfo = read(connection, &quot;movimientos&quot;)</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if (!_infoMovimientos.equals(_existingMovimientos)) {</span>
+<span class="nc" id="L104">          return RoomOpenDelegate.ValidationResult(false, &quot;&quot;&quot;</span>
+              |movimientos(cl.kaiju.kaijuapp.model.Movimiento).
+              | Expected:
+<span class="nc" id="L107">              |&quot;&quot;&quot;.trimMargin() + _infoMovimientos + &quot;&quot;&quot;</span>
+              |
+              | Found:
+<span class="nc" id="L110">              |&quot;&quot;&quot;.trimMargin() + _existingMovimientos)</span>
+        }
+<span class="nc" id="L112">        val _columnsUsuarios: MutableMap&lt;String, TableInfo.Column&gt; = mutableMapOf()</span>
+<span class="nc" id="L113">        _columnsUsuarios.put(&quot;id&quot;, TableInfo.Column(&quot;id&quot;, &quot;INTEGER&quot;, true, 1, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L114">        _columnsUsuarios.put(&quot;nombre&quot;, TableInfo.Column(&quot;nombre&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L115">        _columnsUsuarios.put(&quot;rol&quot;, TableInfo.Column(&quot;rol&quot;, &quot;TEXT&quot;, true, 0, null, TableInfo.CREATED_FROM_ENTITY))</span>
+<span class="nc" id="L116">        val _foreignKeysUsuarios: MutableSet&lt;TableInfo.ForeignKey&gt; = mutableSetOf()</span>
+<span class="nc" id="L117">        val _indicesUsuarios: MutableSet&lt;TableInfo.Index&gt; = mutableSetOf()</span>
+<span class="nc" id="L118">        val _infoUsuarios: TableInfo = TableInfo(&quot;usuarios&quot;, _columnsUsuarios, _foreignKeysUsuarios, _indicesUsuarios)</span>
+<span class="nc" id="L119">        val _existingUsuarios: TableInfo = read(connection, &quot;usuarios&quot;)</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (!_infoUsuarios.equals(_existingUsuarios)) {</span>
+<span class="nc" id="L121">          return RoomOpenDelegate.ValidationResult(false, &quot;&quot;&quot;</span>
+              |usuarios(cl.kaiju.kaijuapp.model.Usuario).
+              | Expected:
+<span class="nc" id="L124">              |&quot;&quot;&quot;.trimMargin() + _infoUsuarios + &quot;&quot;&quot;</span>
+              |
+              | Found:
+<span class="nc" id="L127">              |&quot;&quot;&quot;.trimMargin() + _existingUsuarios)</span>
+        }
+<span class="nc" id="L129">        return RoomOpenDelegate.ValidationResult(true, null)</span>
+      }
+    }
+<span class="nc" id="L132">    return _openDelegate</span>
+  }
+
+  protected override fun createInvalidationTracker(): InvalidationTracker {
+<span class="nc" id="L136">    val _shadowTablesMap: MutableMap&lt;String, String&gt; = mutableMapOf()</span>
+<span class="nc" id="L137">    val _viewTables: MutableMap&lt;String, Set&lt;String&gt;&gt; = mutableMapOf()</span>
+<span class="nc" id="L138">    return InvalidationTracker(this, _shadowTablesMap, _viewTables, &quot;productos&quot;, &quot;movimientos&quot;, &quot;usuarios&quot;)</span>
+  }
+
+  public override fun clearAllTables() {
+<span class="nc" id="L142">    super.performClear(false, &quot;productos&quot;, &quot;movimientos&quot;, &quot;usuarios&quot;)</span>
+<span class="nc" id="L143">  }</span>
+
+  protected override fun getRequiredTypeConverterClasses(): Map&lt;KClass&lt;*&gt;, List&lt;KClass&lt;*&gt;&gt;&gt; {
+<span class="nc" id="L146">    val _typeConvertersMap: MutableMap&lt;KClass&lt;*&gt;, List&lt;KClass&lt;*&gt;&gt;&gt; = mutableMapOf()</span>
+<span class="nc" id="L147">    _typeConvertersMap.put(InventarioDao::class, InventarioDao_Impl.getRequiredConverters())</span>
+<span class="nc" id="L148">    return _typeConvertersMap</span>
+  }
+
+  public override fun getRequiredAutoMigrationSpecClasses(): Set&lt;KClass&lt;out AutoMigrationSpec&gt;&gt; {
+<span class="nc" id="L152">    val _autoMigrationSpecsSet: MutableSet&lt;KClass&lt;out AutoMigrationSpec&gt;&gt; = mutableSetOf()</span>
+<span class="nc" id="L153">    return _autoMigrationSpecsSet</span>
+  }
+
+  public override fun createAutoMigrations(autoMigrationSpecs: Map&lt;KClass&lt;out AutoMigrationSpec&gt;, AutoMigrationSpec&gt;): List&lt;Migration&gt; {
+<span class="nc" id="L157">    val _autoMigrations: MutableList&lt;Migration&gt; = mutableListOf()</span>
+<span class="nc" id="L158">    return _autoMigrations</span>
+  }
+
+<span class="nc" id="L161">  public override fun inventarioDao(): InventarioDao = _inventarioDao.value</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PantallaInicio.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.screen</a> &gt; <span class="el_source">PantallaInicio.kt</span></div><h1>PantallaInicio.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.screen
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.ui.theme.KaijuAppTheme
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+/** Animacion de entrada; al terminar avisa con onTerminar y AppNavHost decide a donde ir. */
+@Composable
+fun PantallaInicio(
+    onTerminar: () -&gt; Unit,
+<span class="nc" id="L39">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">) {</span>
+    // la animacion es estado de la vista no del negocio por eso vive aqui y no en un viewmodel
+<span class="nc" id="L42">    val escala = remember { Animatable(0f) }</span>
+<span class="nc" id="L43">    val progreso = remember { Animatable(0f) }</span>
+
+    // Unit hace que corra una sola vez cuando la pantalla aparece
+<span class="nc bnc" id="L46" title="All 2 branches missed.">    LaunchedEffect(Unit) {</span>
+        // pop el resorte se pasa un poco de 1 y rebota
+<span class="nc" id="L48">        escala.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))</span>
+        // el logo se corre a la izquierda mientras aparece el titulo
+<span class="nc" id="L50">        progreso.animateTo(1f, tween(durationMillis = 500, easing = FastOutSlowInEasing))</span>
+<span class="nc" id="L51">        delay(700)</span>
+<span class="nc" id="L52">        onTerminar()</span>
+<span class="nc" id="L53">    }</span>
+
+<span class="nc" id="L55">    ContenidoInicio(escala = escala.value, progreso = progreso.value, modifier = modifier)</span>
+<span class="nc" id="L56">}</span>
+
+// dibuja la pantalla con valores fijos asi los previews pueden mostrar cualquier momento de la animacion
+@Composable
+private fun ContenidoInicio(
+    escala: Float,
+    progreso: Float,
+<span class="nc" id="L63">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L65">    Box(</span>
+<span class="nc" id="L66">        modifier = modifier</span>
+<span class="nc" id="L67">            .fillMaxSize()</span>
+<span class="nc" id="L68">            .background(MaterialTheme.colorScheme.background),</span>
+<span class="nc" id="L69">        contentAlignment = Alignment.Center</span>
+    ) {
+<span class="nc" id="L71">        Row(verticalAlignment = Alignment.CenterVertically) {</span>
+<span class="nc" id="L72">            Image(</span>
+<span class="nc" id="L73">                painter = painterResource(R.drawable.necoarc_splash),</span>
+<span class="nc" id="L74">                contentDescription = null,</span>
+<span class="nc" id="L75">                modifier = Modifier</span>
+<span class="nc" id="L76">                    .size(120.dp)</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                    .graphicsLayer {</span>
+<span class="nc" id="L78">                        scaleX = escala</span>
+<span class="nc" id="L79">                        scaleY = escala</span>
+<span class="nc" id="L80">                    }</span>
+            )
+<span class="nc" id="L82">            Text(</span>
+<span class="nc" id="L83">                text = stringResource(R.string.app_name),</span>
+<span class="nc" id="L84">                style = MaterialTheme.typography.headlineLarge,</span>
+<span class="nc" id="L85">                color = MaterialTheme.colorScheme.primary,</span>
+<span class="nc" id="L86">                maxLines = 1,</span>
+<span class="nc" id="L87">                overflow = TextOverflow.Visible,</span>
+<span class="nc" id="L88">                modifier = Modifier</span>
+<span class="nc" id="L89">                    .clipToBounds()</span>
+                    // mide el titulo completo pero solo ocupa una parte de su ancho segun el progreso
+                    // con progreso 0 la fila solo tiene el logo y queda centrado
+                    // al crecer la fila se ensancha y como sigue centrada el logo se mueve solo a la izquierda
+<span class="nc bnc" id="L93" title="All 2 branches missed.">                    .layout { medible, restricciones -&gt;</span>
+<span class="nc" id="L94">                        val separacion = 16.dp.roundToPx()</span>
+<span class="nc" id="L95">                        val texto = medible.measure(restricciones.copy(minWidth = 0, maxWidth = Constraints.Infinity))</span>
+<span class="nc" id="L96">                        val ancho = ((texto.width + separacion) * progreso).roundToInt()</span>
+<span class="nc" id="L97">                        layout(ancho, texto.height) {</span>
+<span class="nc" id="L98">                            texto.placeRelative(separacion, 0)</span>
+<span class="nc" id="L99">                        }</span>
+                    }
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                    .graphicsLayer { alpha = progreso }</span>
+            )
+<span class="nc" id="L103">        }</span>
+<span class="nc" id="L104">    }</span>
+<span class="nc" id="L105">}</span>
+
+@Preview(name = &quot;Inicio - pop&quot;, showBackground = true, backgroundColor = 0xFF0B0A0E, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L109">private fun PantallaInicioPopPreview() {</span>
+<span class="nc" id="L110">    KaijuAppTheme {</span>
+<span class="nc" id="L111">        ContenidoInicio(escala = 1f, progreso = 0f)</span>
+<span class="nc" id="L112">    }</span>
+<span class="nc" id="L113">}</span>
+
+@Preview(name = &quot;Inicio - mitad&quot;, showBackground = true, backgroundColor = 0xFF0B0A0E, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L117">private fun PantallaInicioMitadPreview() {</span>
+<span class="nc" id="L118">    KaijuAppTheme {</span>
+<span class="nc" id="L119">        ContenidoInicio(escala = 1f, progreso = 0.5f)</span>
+<span class="nc" id="L120">    }</span>
+<span class="nc" id="L121">}</span>
+
+@Preview(name = &quot;Inicio - final&quot;, showBackground = true, backgroundColor = 0xFF0B0A0E, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L125">private fun PantallaInicioFinalPreview() {</span>
+<span class="nc" id="L126">    KaijuAppTheme {</span>
+<span class="nc" id="L127">        ContenidoInicio(escala = 1f, progreso = 1f)</span>
+<span class="nc" id="L128">    }</span>
+<span class="nc" id="L129">}</span>
+
+// la animacion real se ve con el modo interactivo del preview de android studio
+@Preview(name = &quot;Inicio - animada&quot;, showBackground = true, backgroundColor = 0xFF0B0A0E, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L134">private fun PantallaInicioAnimadaPreview() {</span>
+<span class="nc" id="L135">    KaijuAppTheme {</span>
+<span class="nc" id="L136">        PantallaInicio(onTerminar = {})</span>
+<span class="nc" id="L137">    }</span>
+<span class="nc" id="L138">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

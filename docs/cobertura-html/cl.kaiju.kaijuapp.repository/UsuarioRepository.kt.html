@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UsuarioRepository.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.repository</a> &gt; <span class="el_source">UsuarioRepository.kt</span></div><h1>UsuarioRepository.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.repository
+
+import cl.kaiju.kaijuapp.data.model.ErrorDto
+import cl.kaiju.kaijuapp.data.model.LoginRequest
+import cl.kaiju.kaijuapp.data.model.UsuarioDto
+import cl.kaiju.kaijuapp.data.model.UsuarioRequest
+import cl.kaiju.kaijuapp.data.remote.UsuarioApi
+import cl.kaiju.kaijuapp.database.InventarioDao
+import cl.kaiju.kaijuapp.model.CuentaUsuario
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.model.Usuario
+import com.google.gson.Gson
+import com.google.gson.JsonParseException
+import retrofit2.HttpException
+import retrofit2.Response
+
+/** Lo que respondió el backend cuando rechaza algo: status, mensaje y el mensaje de cada campo. */
+<span class="fc" id="L18">class ErrorBackend(</span>
+<span class="fc" id="L19">    val status: Int,</span>
+    mensaje: String,
+<span class="fc" id="L21">    val detalles: Map&lt;String, String&gt; = emptyMap()</span>
+<span class="fc" id="L22">) : Exception(mensaje)</span>
+
+// Los usuarios viven en el backend; cada usuario que llega se copia en Room solo para que el
+// historial muestre su nombre. Sin conexión se lanza la IOException de Retrofit tal cual.
+<span class="fc" id="L26">class UsuarioRepository(private val api: UsuarioApi, private val dao: InventarioDao) {</span>
+    // El token dura lo que dura la sesión: al cerrar la app hay que volver a ingresar.
+    @Volatile private var token: String? = null
+
+<span class="fc" id="L30">    suspend fun iniciarSesion(correo: String, contrasena: String): Usuario {</span>
+<span class="fc" id="L31">        val respuesta = llamar { api.iniciarSesion(LoginRequest(correo, contrasena)) }</span>
+<span class="fc" id="L32">        val usuario = respuesta.usuario.aCuenta().comoUsuario()</span>
+<span class="fc" id="L33">        token = &quot;Bearer ${respuesta.accessToken}&quot;</span>
+<span class="fc" id="L34">        dao.guardarUsuarios(listOf(usuario))</span>
+<span class="fc" id="L35">        return usuario</span>
+    }
+
+    fun cerrarSesion() {
+<span class="fc" id="L39">        token = null</span>
+<span class="fc" id="L40">    }</span>
+
+<span class="fc" id="L42">    suspend fun listar(): List&lt;CuentaUsuario&gt; =</span>
+<span class="fc" id="L43">        llamar { api.listar(token()) }.map { it.aCuenta() }.also { lista -&gt;</span>
+<span class="fc" id="L44">            dao.guardarUsuarios(lista.map { it.comoUsuario() })</span>
+<span class="fc" id="L45">        }</span>
+
+<span class="fc" id="L47">    suspend fun crear(nombre: String, correo: String, contrasena: String, rol: Rol): CuentaUsuario =</span>
+<span class="fc" id="L48">        llamar { api.crear(token(), UsuarioRequest(nombre, correo, contrasena, rol.textoBackend)) }</span>
+<span class="fc" id="L49">            .aCuenta().also { dao.guardarUsuarios(listOf(it.comoUsuario())) }</span>
+
+    // contrasena null deja la contraseña actual.
+<span class="fc" id="L52">    suspend fun actualizar(id: Int, nombre: String, correo: String, contrasena: String?, rol: Rol): CuentaUsuario =</span>
+<span class="fc" id="L53">        llamar { api.actualizar(token(), id, UsuarioRequest(nombre, correo, contrasena, rol.textoBackend)) }</span>
+<span class="fc" id="L54">            .aCuenta().also { dao.guardarUsuarios(listOf(it.comoUsuario())) }</span>
+
+    // El backend lo desactiva; la copia en Room se queda para no perder el nombre en el historial.
+<span class="fc" id="L57">    suspend fun eliminar(id: Int) {</span>
+<span class="fc" id="L58">        val respuesta = llamar { api.eliminar(token(), id) }</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!respuesta.isSuccessful) throw errorDe(respuesta)</span>
+<span class="fc" id="L60">    }</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">    private fun token() = token ?: throw ErrorBackend(401, &quot;Debes iniciar sesión&quot;)</span>
+
+<span class="fc" id="L64">    private suspend fun &lt;T&gt; llamar(peticion: suspend () -&gt; T): T = try {</span>
+<span class="fc" id="L65">        peticion()</span>
+<span class="fc" id="L66">    } catch (e: HttpException) {</span>
+<span class="fc" id="L67">        throw errorDe(e.response())</span>
+<span class="fc" id="L68">    }</span>
+
+    private fun errorDe(respuesta: Response&lt;*&gt;?): ErrorBackend {
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        val status = respuesta?.code() ?: 0</span>
+<span class="fc" id="L72">        val cuerpo = try {</span>
+<span class="pc bpc" id="L73" title="3 of 6 branches missed.">            respuesta?.errorBody()?.string()?.let { Gson().fromJson(it, ErrorDto::class.java) }</span>
+<span class="fc" id="L74">        } catch (e: JsonParseException) {</span>
+<span class="fc" id="L75">            null</span>
+        }
+<span class="fc" id="L77">        return ErrorBackend(</span>
+<span class="fc" id="L78">            status,</span>
+<span class="fc bfc" id="L79" title="All 4 branches covered.">            cuerpo?.error ?: &quot;El servidor respondió con un error (HTTP $status)&quot;,</span>
+<span class="fc bfc" id="L80" title="All 4 branches covered.">            cuerpo?.detalles.orEmpty()</span>
+        )
+    }
+
+    private fun UsuarioDto.aCuenta(): CuentaUsuario {
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        val rol = Rol.desdeBackend(rol) ?: throw ErrorBackend(0, &quot;El servidor respondió un rol desconocido&quot;)</span>
+<span class="fc" id="L86">        return CuentaUsuario(id, nombre, correo, rol)</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

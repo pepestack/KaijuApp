@@ -63,7 +63,7 @@ En un ajuste, la cantidad ingresada corresponde al stock final contado.
 
 ### Backend de usuarios ([Sonido-Vivo-Backend](https://github.com/pepestack/Sonido-Vivo-Backend))
 
-URL base: la que se define en `local.properties` (ver *Cómo ejecutar*). Por defecto `http://10.0.2.2:3000/` (el backend local visto desde el emulador).
+URL base: la que se define en `local.properties` (ver *Cómo ejecutar*). La versión entregada usa el backend desplegado en AWS Lambda; sin configurar, apunta a `http://10.0.2.2:3000/` (el backend local visto desde el emulador).
 
 | Método | Endpoint | Uso en la app |
 | --- | --- | --- |
@@ -103,11 +103,18 @@ Seguir las instrucciones del README de [Sonido-Vivo-Backend](https://github.com/
 2. Abrir la carpeta raíz del proyecto en Android Studio.
 3. Esperar la sincronización de Gradle y la descarga de las dependencias.
 4. Instalar los componentes del SDK que solicite Android Studio.
-5. **Si se usa el emulador**, no hay que configurar nada: la app busca el backend en `http://10.0.2.2:3000/`.
-   **Si se usa un teléfono físico**, agregar en `local.properties` la IP del computador donde corre el backend (en la misma red Wi-Fi):
-   ```properties
-   kaiju.api.url=http://192.168.X.X:3000/
-   ```
+5. Configurar en `local.properties` dónde está el backend (este archivo no se sube al repositorio):
+   - **Backend desplegado en AWS Lambda** (el que usa la versión entregada):
+     ```properties
+     kaiju.api.url=https://<url-id>.lambda-url.<region>.on.aws/
+     ```
+   - **Backend local en un teléfono físico**: la IP del computador donde corre el backend, en la misma red Wi-Fi:
+     ```properties
+     kaiju.api.url=http://192.168.X.X:3000/
+     ```
+   - **Backend local en el emulador**: no hay que configurar nada, la app busca el backend en `http://10.0.2.2:3000/`.
+
+   La URL queda fija al compilar: si se cambia, hay que volver a compilar e instalar.
 6. Seleccionar el módulo `app` y presionar **Run**.
 7. Iniciar sesión con una de las cuentas de prueba del backend.
 
@@ -191,6 +198,17 @@ Resultando en estos archivos:
    | AAB firmado | `app/build/outputs/bundle/release/app-release.aab` |
 
 - Si aparece como `app-release-unsigned.apk`, Gradle no encontró `keystore.properties`: revise que esté en la raíz y que las contraseñas sean correctas.
+
+## Documentación EFT
+
+| Documento | Enlace |
+| --- | --- |
+| Documentación técnica (PDF) | [DSY1105_002D_Equipo03_Documentacion_Tecnica.pdf](docs/DSY1105_002D_Equipo03_Documentacion_Tecnica.pdf) |
+| Informe de pruebas y cobertura (PDF) | [DSY1105_002D_Equipo03_Informe_Testing.pdf](docs/DSY1105_002D_Equipo03_Informe_Testing.pdf) |
+| Reporte HTML de cobertura (JaCoCo) | [docs/cobertura-html/index.html](docs/cobertura-html/index.html) |
+| Video EFT | _Pendiente: agregar el enlace directo al MP4 en Drive_ |
+
+Las fuentes de los PDF están en `docs/Documentacion_Tecnica.md` y `docs/Informe_Testing.md`, y las capturas en `docs/capturas/`. Para regenerar un PDF después de editarlo, ver las instrucciones al inicio de `docs/generar_pdf.py`. Los PDF también se suben a la carpeta de Drive del equipo.
 
 ## Diseño y planificación
 

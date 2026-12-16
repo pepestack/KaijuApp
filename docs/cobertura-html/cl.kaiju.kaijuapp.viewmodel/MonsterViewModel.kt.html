@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MonsterViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.viewmodel</a> &gt; <span class="el_source">MonsterViewModel.kt</span></div><h1>MonsterViewModel.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.kaiju.kaijuapp.model.MonsterUiState
+import cl.kaiju.kaijuapp.repository.MonsterRepository
+import cl.kaiju.kaijuapp.repository.RespuestaMonstruoInvalida
+import com.google.gson.JsonParseException
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+
+<span class="nc" id="L20">class MonsterViewModel(private val repository: MonsterRepository) : ViewModel() {</span>
+<span class="nc" id="L21">    private val _estado = MutableStateFlow(MonsterUiState())</span>
+<span class="nc" id="L22">    val estado = _estado.asStateFlow()</span>
+    private var consulta: Job? = null
+
+    fun activar() {
+<span class="nc bnc" id="L26" title="All 6 branches missed.">        if (consulta?.isActive == true) return</span>
+        // Conserva la ficha anterior mientras llega el siguiente visitante.
+<span class="nc" id="L28">        _estado.update { it.copy(cargando = true, error = null) }</span>
+<span class="nc" id="L29">        consulta = viewModelScope.launch {</span>
+<span class="nc" id="L30">            try {</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">                _estado.value = MonsterUiState(monstruo = repository.obtenerAleatorio())</span>
+<span class="nc" id="L32">            } catch (e: CancellationException) {</span>
+<span class="nc" id="L33">                throw e</span>
+<span class="nc" id="L34">            } catch (e: HttpException) {</span>
+<span class="nc bnc" id="L35" title="All 2 branches missed.">                error(if (e.code() == 429) &quot;Demasiadas solicitudes. Espera antes de reintentar.&quot;</span>
+<span class="nc" id="L36">                    else &quot;No se pudo consultar el monstruo (HTTP &quot;+e.code()+&quot;).&quot;)</span>
+<span class="nc" id="L37">            } catch (e: RespuestaMonstruoInvalida) {</span>
+<span class="nc" id="L38">                error(&quot;La respuesta del monstruo no es valida.&quot;)</span>
+<span class="nc" id="L39">            } catch (e: JsonParseException) {</span>
+<span class="nc" id="L40">                error(&quot;La respuesta del monstruo no tiene el formato esperado.&quot;)</span>
+<span class="nc" id="L41">            } catch (e: IOException) {</span>
+<span class="nc" id="L42">                error(&quot;No se pudo conectar. Revisa internet e intenta nuevamente.&quot;)</span>
+            }
+<span class="nc" id="L44">        }</span>
+<span class="nc" id="L45">    }</span>
+
+    fun imagenFallida(url: String, intento: Int) {
+        // Ignora callbacks de una imagen retirada al reemplazar o cerrar la ficha.
+<span class="nc" id="L49">        _estado.update {</span>
+<span class="nc bnc" id="L50" title="All 6 branches missed.">            if (it.monstruo?.spriteUrl == url &amp;&amp; it.intentoImagen == intento)</span>
+<span class="nc" id="L51">                it.copy(errorImagen = true) else it</span>
+        }
+<span class="nc" id="L53">    }</span>
+
+    fun reintentar() {
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if (_estado.value.error != null) activar()</span>
+<span class="nc" id="L57">    }</span>
+
+    fun reintentarImagen() {
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (!_estado.value.errorImagen) return</span>
+        // Conserva el JSON y vuelve a intentar solo la descarga de imagen.
+<span class="nc" id="L62">        _estado.update { it.copy(errorImagen = false, intentoImagen = it.intentoImagen + 1) }</span>
+<span class="nc" id="L63">    }</span>
+
+    fun cerrar() {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        consulta?.cancel()</span>
+<span class="nc" id="L67">        consulta = null</span>
+<span class="nc" id="L68">        _estado.value = MonsterUiState()</span>
+<span class="nc" id="L69">    }</span>
+
+    private fun error(mensaje: String) {
+<span class="nc" id="L72">        _estado.update { it.copy(cargando = false, error = mensaje) }</span>
+<span class="nc" id="L73">    }</span>
+
+    companion object {
+<span class="nc" id="L76">        fun factory(repository: MonsterRepository) = viewModelFactory {</span>
+<span class="nc" id="L77">            initializer { MonsterViewModel(repository) }</span>
+<span class="nc" id="L78">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

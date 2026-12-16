@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SesionViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.viewmodel</a> &gt; <span class="el_source">SesionViewModel.kt</span></div><h1>SesionViewModel.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.kaiju.kaijuapp.model.ReglasUsuario
+import cl.kaiju.kaijuapp.model.SesionEstado
+import cl.kaiju.kaijuapp.repository.ErrorBackend
+import cl.kaiju.kaijuapp.repository.UsuarioRepository
+import com.google.gson.JsonParseException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+// RF-01 contra el backend. Los errores de formato quedan en su campo; si el backend rechaza las
+// credenciales se marcan ambos campos con un mensaje que no dice cuál falló.
+<span class="fc" id="L22">class SesionViewModel(private val repository: UsuarioRepository) : ViewModel() {</span>
+<span class="fc" id="L23">    private val _estado = MutableStateFlow(SesionEstado())</span>
+<span class="fc" id="L24">    val estado: StateFlow&lt;SesionEstado&gt; = _estado.asStateFlow()</span>
+
+    fun actualizarCorreo(correo: String) {
+<span class="fc" id="L27">        _estado.update { it.copy(correo = correo, errorCorreo = null, errorCredenciales = null, errorGeneral = null) }</span>
+<span class="fc" id="L28">    }</span>
+
+    fun actualizarContrasena(contrasena: String) {
+<span class="fc" id="L31">        _estado.update {</span>
+<span class="fc" id="L32">            it.copy(contrasena = contrasena, errorContrasena = null, errorCredenciales = null, errorGeneral = null)</span>
+        }
+<span class="fc" id="L34">    }</span>
+
+    fun iniciarSesion() {
+<span class="fc" id="L37">        val actual = _estado.value</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (actual.cargando) return</span>
+<span class="fc" id="L39">        val correo = ReglasUsuario.normalizarCorreo(actual.correo)</span>
+<span class="fc" id="L40">        val errorCorreo = when {</span>
+<span class="fc bfc" id="L41" title="All 4 branches covered.">            correo.isEmpty() -&gt; &quot;Ingresa tu correo&quot;</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            !ReglasUsuario.correoValido(correo) -&gt; &quot;Ingresa un correo válido&quot;</span>
+<span class="fc" id="L43">            else -&gt; null</span>
+        }
+<span class="fc bfc" id="L45" title="All 4 branches covered.">        val errorContrasena = if (actual.contrasena.isEmpty()) &quot;Ingresa tu contraseña&quot; else null</span>
+<span class="pc bpc" id="L46" title="1 of 4 branches missed.">        if (errorCorreo != null || errorContrasena != null) {</span>
+<span class="fc" id="L47">            _estado.update {</span>
+<span class="fc" id="L48">                it.copy(errorCorreo = errorCorreo, errorContrasena = errorContrasena, errorCredenciales = null)</span>
+            }
+<span class="fc" id="L50">            return</span>
+        }
+
+<span class="fc" id="L53">        _estado.update { it.copy(cargando = true, errorGeneral = null) }</span>
+<span class="fc" id="L54">        viewModelScope.launch {</span>
+<span class="fc" id="L55">            try {</span>
+<span class="fc" id="L56">                val usuario = repository.iniciarSesion(correo, actual.contrasena)</span>
+                // La contraseña no se guarda en el estado más de lo necesario.
+<span class="fc" id="L58">                _estado.update { it.copy(cargando = false, contrasena = &quot;&quot;, usuarioActivo = usuario) }</span>
+<span class="nc" id="L59">            } catch (e: CancellationException) {</span>
+<span class="nc" id="L60">                throw e</span>
+<span class="fc" id="L61">            } catch (e: ErrorBackend) {</span>
+<span class="fc bfc" id="L62" title="All 3 branches covered.">                when (e.status) {</span>
+                    // Cualquier 401 es &quot;credenciales inválidas&quot;, aunque el backend diga qué campo falló.
+<span class="fc" id="L64">                    401 -&gt; _estado.update {</span>
+<span class="fc" id="L65">                        it.copy(cargando = false, errorCredenciales = &quot;Correo o contraseña incorrectos&quot;)</span>
+                    }
+<span class="fc" id="L67">                    429 -&gt; fallaGeneral(&quot;Demasiados intentos. Espera un momento e intenta nuevamente.&quot;)</span>
+                    // 400: formato inválido según el backend; ahí sí se indica el campo.
+<span class="fc" id="L69">                    else -&gt; _estado.update {</span>
+<span class="fc" id="L70">                        it.copy(</span>
+<span class="fc" id="L71">                            cargando = false,</span>
+<span class="fc" id="L72">                            errorCorreo = e.detalles[&quot;correo&quot;],</span>
+<span class="fc" id="L73">                            errorContrasena = e.detalles[&quot;contrasena&quot;],</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">                            errorGeneral = if (e.detalles.isEmpty()) e.message else null</span>
+<span class="fc" id="L75">                        )</span>
+                    }
+                }
+<span class="fc" id="L78">            } catch (e: IOException) {</span>
+<span class="fc" id="L79">                fallaGeneral(&quot;No se pudo conectar con el servidor. Revisa tu conexión e intenta nuevamente.&quot;)</span>
+<span class="fc" id="L80">            } catch (e: JsonParseException) {</span>
+<span class="fc" id="L81">                fallaGeneral(&quot;El servidor respondió en un formato inesperado.&quot;)</span>
+            }
+<span class="fc" id="L83">        }</span>
+<span class="fc" id="L84">    }</span>
+
+    fun cerrarSesion() {
+<span class="fc" id="L87">        repository.cerrarSesion()</span>
+<span class="fc" id="L88">        _estado.value = SesionEstado()</span>
+<span class="fc" id="L89">    }</span>
+
+    private fun fallaGeneral(mensaje: String) {
+<span class="fc" id="L92">        _estado.update { it.copy(cargando = false, errorGeneral = mensaje) }</span>
+<span class="fc" id="L93">    }</span>
+
+    companion object {
+<span class="nc" id="L96">        fun factory(repository: UsuarioRepository) = viewModelFactory {</span>
+<span class="nc" id="L97">            initializer { SesionViewModel(repository) }</span>
+<span class="nc" id="L98">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

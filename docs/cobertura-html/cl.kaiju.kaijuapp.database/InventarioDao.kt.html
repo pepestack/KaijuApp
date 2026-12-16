@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventarioDao.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.database</a> &gt; <span class="el_source">InventarioDao.kt</span></div><h1>InventarioDao.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.database
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import cl.kaiju.kaijuapp.model.Movimiento
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.Usuario
+import kotlinx.coroutines.flow.Flow
+
+<span class="nc" id="L13">@Dao</span>
+abstract class InventarioDao {
+    @Query(&quot;SELECT * FROM productos ORDER BY codigo&quot;)
+    abstract fun observarProductos(): Flow&lt;List&lt;Producto&gt;&gt;
+
+    @Query(&quot;SELECT * FROM movimientos ORDER BY fecha DESC, id DESC&quot;)
+    abstract fun observarMovimientos(): Flow&lt;List&lt;Movimiento&gt;&gt;
+
+    // SQLite filtra el historial de un producto en vez de traer toda la tabla a memoria.
+    @Query(&quot;SELECT * FROM movimientos WHERE codigoProducto = :codigo ORDER BY fecha DESC, id DESC&quot;)
+    abstract fun observarHistorial(codigo: String): Flow&lt;List&lt;Movimiento&gt;&gt;
+
+    @Query(&quot;SELECT * FROM usuarios ORDER BY id&quot;)
+    abstract fun observarUsuarios(): Flow&lt;List&lt;Usuario&gt;&gt;
+
+    @Query(&quot;SELECT * FROM productos WHERE codigo = :codigo&quot;)
+    abstract suspend fun buscarProducto(codigo: String): Producto?
+
+    @Query(&quot;SELECT * FROM productos WHERE codigoBarras = :codigoBarras&quot;)
+    abstract suspend fun buscarPorCodigoBarras(codigoBarras: String): Producto?
+
+    @Query(&quot;SELECT * FROM productos ORDER BY codigo&quot;)
+    abstract suspend fun obtenerProductos(): List&lt;Producto&gt;
+
+    @Query(&quot;SELECT DISTINCT categoria FROM productos&quot;)
+    abstract suspend fun obtenerCategorias(): List&lt;String&gt;
+
+    @Query(&quot;SELECT * FROM usuarios WHERE id = :id&quot;)
+    abstract suspend fun buscarUsuario(id: Int): Usuario?
+
+    // Copia de los usuarios del backend: actualiza los que ya están y agrega los nuevos.
+    @Upsert
+    abstract suspend fun guardarUsuarios(usuarios: List&lt;Usuario&gt;)
+
+    @Insert
+    abstract suspend fun insertarProducto(producto: Producto)
+
+    @Insert
+    abstract suspend fun insertarMovimiento(movimiento: Movimiento): Long
+
+    // Editar datos descriptivos nunca sobrescribe el stock actualizado por un movimiento.
+    @Query(&quot;&quot;&quot;UPDATE productos SET nombre = :nombre, descripcion = :descripcion,
+        categoria = :categoria, tipo = :tipo, precio = :precio,
+        stockMinimo = :stockMinimo, detalle = :detalle, codigoBarras = :codigoBarras
+        WHERE codigo = :codigo&quot;&quot;&quot;)
+    abstract suspend fun actualizarDatosProducto(
+        codigo: String, nombre: String, descripcion: String, categoria: String,
+        tipo: String, precio: Int, stockMinimo: Int, detalle: String?, codigoBarras: String?
+    ): Int
+
+    // Control de concurrencia en SQLite: no se escribe sobre un stock que ya cambió.
+    @Query(&quot;&quot;&quot;UPDATE productos SET stockActual = :nuevoStock
+        WHERE codigo = :codigo AND stockActual = :stockEsperado AND :nuevoStock &gt;= 0&quot;&quot;&quot;)
+    abstract suspend fun actualizarStock(codigo: String, stockEsperado: Int, nuevoStock: Int): Int
+
+    // RN-05: si falla cualquiera de las escrituras, Room revierte la transacción completa.
+    @Transaction
+    open suspend fun crearProductoConEntrada(producto: Producto, entrada: Movimiento?) {
+<span class="nc" id="L71">        insertarProducto(producto)</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if (entrada != null) insertarMovimiento(entrada)</span>
+<span class="nc" id="L73">    }</span>
+
+    @Transaction
+    open suspend fun guardarMovimiento(
+        movimiento: Movimiento, stockEsperado: Int, nuevoStock: Int
+    ): Boolean {
+<span class="nc bnc" id="L79" title="All 2 branches missed.">        if (actualizarStock(movimiento.codigoProducto, stockEsperado, nuevoStock) != 1) return false</span>
+<span class="nc" id="L80">        insertarMovimiento(movimiento)</span>
+<span class="nc" id="L81">        return true</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

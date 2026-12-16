@@ -1,0 +1,639 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventarioDao_Impl.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.database</a> &gt; <span class="el_source">InventarioDao_Impl.kt</span></div><h1>InventarioDao_Impl.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.database
+
+import androidx.room.EntityDeleteOrUpdateAdapter
+import androidx.room.EntityInsertAdapter
+import androidx.room.EntityUpsertAdapter
+import androidx.room.RoomDatabase
+import androidx.room.coroutines.createFlow
+import androidx.room.util.getColumnIndexOrThrow
+import androidx.room.util.getTotalChangedRows
+import androidx.room.util.performInTransactionSuspending
+import androidx.room.util.performSuspending
+import androidx.sqlite.SQLiteStatement
+import cl.kaiju.kaijuapp.model.Movimiento
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.model.TipoMovimiento
+import cl.kaiju.kaijuapp.model.Usuario
+import javax.`annotation`.processing.Generated
+import kotlin.Boolean
+import kotlin.IllegalArgumentException
+import kotlin.Int
+import kotlin.Long
+import kotlin.String
+import kotlin.Suppress
+import kotlin.Unit
+import kotlin.collections.List
+import kotlin.collections.MutableList
+import kotlin.collections.mutableListOf
+import kotlin.reflect.KClass
+import kotlinx.coroutines.flow.Flow
+
+@Generated(value = [&quot;androidx.room.RoomProcessor&quot;])
+@Suppress(names = [&quot;UNCHECKED_CAST&quot;, &quot;DEPRECATION&quot;, &quot;REDUNDANT_PROJECTION&quot;, &quot;REMOVAL&quot;])
+<span class="nc" id="L34">public class InventarioDao_Impl(</span>
+  __db: RoomDatabase,
+<span class="nc" id="L36">) : InventarioDao() {</span>
+  private val __db: RoomDatabase
+
+  private val __insertAdapterOfProducto: EntityInsertAdapter&lt;Producto&gt;
+
+  private val __insertAdapterOfMovimiento: EntityInsertAdapter&lt;Movimiento&gt;
+
+  private val __upsertAdapterOfUsuario: EntityUpsertAdapter&lt;Usuario&gt;
+<span class="nc" id="L44">  init {</span>
+<span class="nc" id="L45">    this.__db = __db</span>
+<span class="nc" id="L46">    this.__insertAdapterOfProducto = object : EntityInsertAdapter&lt;Producto&gt;() {</span>
+<span class="nc" id="L47">      protected override fun createQuery(): String = &quot;INSERT OR ABORT INTO `productos` (`codigo`,`nombre`,`descripcion`,`categoria`,`tipo`,`precio`,`stockActual`,`stockMinimo`,`detalle`,`codigoBarras`) VALUES (?,?,?,?,?,?,?,?,?,?)&quot;</span>
+
+      protected override fun bind(statement: SQLiteStatement, entity: Producto) {
+<span class="nc" id="L50">        statement.bindText(1, entity.codigo)</span>
+<span class="nc" id="L51">        statement.bindText(2, entity.nombre)</span>
+<span class="nc" id="L52">        statement.bindText(3, entity.descripcion)</span>
+<span class="nc" id="L53">        statement.bindText(4, entity.categoria)</span>
+<span class="nc" id="L54">        statement.bindText(5, entity.tipo)</span>
+<span class="nc" id="L55">        statement.bindLong(6, entity.precio.toLong())</span>
+<span class="nc" id="L56">        statement.bindLong(7, entity.stockActual.toLong())</span>
+<span class="nc" id="L57">        statement.bindLong(8, entity.stockMinimo.toLong())</span>
+<span class="nc" id="L58">        val _tmpDetalle: String? = entity.detalle</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (_tmpDetalle == null) {</span>
+<span class="nc" id="L60">          statement.bindNull(9)</span>
+        } else {
+<span class="nc" id="L62">          statement.bindText(9, _tmpDetalle)</span>
+        }
+<span class="nc" id="L64">        val _tmpCodigoBarras: String? = entity.codigoBarras</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (_tmpCodigoBarras == null) {</span>
+<span class="nc" id="L66">          statement.bindNull(10)</span>
+        } else {
+<span class="nc" id="L68">          statement.bindText(10, _tmpCodigoBarras)</span>
+        }
+<span class="nc" id="L70">      }</span>
+    }
+<span class="nc" id="L72">    this.__insertAdapterOfMovimiento = object : EntityInsertAdapter&lt;Movimiento&gt;() {</span>
+<span class="nc" id="L73">      protected override fun createQuery(): String = &quot;INSERT OR ABORT INTO `movimientos` (`id`,`codigoProducto`,`tipo`,`cantidad`,`motivo`,`fecha`,`usuario`) VALUES (nullif(?, 0),?,?,?,?,?,?)&quot;</span>
+
+      protected override fun bind(statement: SQLiteStatement, entity: Movimiento) {
+<span class="nc" id="L76">        statement.bindLong(1, entity.id.toLong())</span>
+<span class="nc" id="L77">        statement.bindText(2, entity.codigoProducto)</span>
+<span class="nc" id="L78">        statement.bindText(3, __TipoMovimiento_enumToString(entity.tipo))</span>
+<span class="nc" id="L79">        statement.bindLong(4, entity.cantidad.toLong())</span>
+<span class="nc" id="L80">        val _tmpMotivo: String? = entity.motivo</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        if (_tmpMotivo == null) {</span>
+<span class="nc" id="L82">          statement.bindNull(5)</span>
+        } else {
+<span class="nc" id="L84">          statement.bindText(5, _tmpMotivo)</span>
+        }
+<span class="nc" id="L86">        statement.bindLong(6, entity.fecha)</span>
+<span class="nc" id="L87">        statement.bindLong(7, entity.usuario.toLong())</span>
+<span class="nc" id="L88">      }</span>
+    }
+<span class="nc" id="L90">    this.__upsertAdapterOfUsuario = EntityUpsertAdapter&lt;Usuario&gt;(object : EntityInsertAdapter&lt;Usuario&gt;() {</span>
+<span class="nc" id="L91">      protected override fun createQuery(): String = &quot;INSERT INTO `usuarios` (`id`,`nombre`,`rol`) VALUES (?,?,?)&quot;</span>
+
+      protected override fun bind(statement: SQLiteStatement, entity: Usuario) {
+<span class="nc" id="L94">        statement.bindLong(1, entity.id.toLong())</span>
+<span class="nc" id="L95">        statement.bindText(2, entity.nombre)</span>
+<span class="nc" id="L96">        statement.bindText(3, __Rol_enumToString(entity.rol))</span>
+<span class="nc" id="L97">      }</span>
+<span class="nc" id="L98">    }, object : EntityDeleteOrUpdateAdapter&lt;Usuario&gt;() {</span>
+<span class="nc" id="L99">      protected override fun createQuery(): String = &quot;UPDATE `usuarios` SET `id` = ?,`nombre` = ?,`rol` = ? WHERE `id` = ?&quot;</span>
+
+      protected override fun bind(statement: SQLiteStatement, entity: Usuario) {
+<span class="nc" id="L102">        statement.bindLong(1, entity.id.toLong())</span>
+<span class="nc" id="L103">        statement.bindText(2, entity.nombre)</span>
+<span class="nc" id="L104">        statement.bindText(3, __Rol_enumToString(entity.rol))</span>
+<span class="nc" id="L105">        statement.bindLong(4, entity.id.toLong())</span>
+<span class="nc" id="L106">      }</span>
+    })
+<span class="nc" id="L108">  }</span>
+
+<span class="nc" id="L110">  public override suspend fun insertarProducto(producto: Producto): Unit = performSuspending(__db, false, true) { _connection -&gt;</span>
+<span class="nc" id="L111">    __insertAdapterOfProducto.insert(_connection, producto)</span>
+<span class="nc" id="L112">  }</span>
+
+<span class="nc" id="L114">  public override suspend fun insertarMovimiento(movimiento: Movimiento): Long = performSuspending(__db, false, true) { _connection -&gt;</span>
+<span class="nc" id="L115">    val _result: Long = __insertAdapterOfMovimiento.insertAndReturnId(_connection, movimiento)</span>
+<span class="nc" id="L116">    _result</span>
+<span class="nc" id="L117">  }</span>
+
+<span class="nc" id="L119">  public override suspend fun crearProductoConEntrada(producto: Producto, entrada: Movimiento?): Unit = performInTransactionSuspending(__db) {</span>
+<span class="nc" id="L120">    super@InventarioDao_Impl.crearProductoConEntrada(producto, entrada)</span>
+<span class="nc" id="L121">  }</span>
+
+  public override suspend fun guardarMovimiento(
+    movimiento: Movimiento,
+    stockEsperado: Int,
+    nuevoStock: Int,
+<span class="nc" id="L127">  ): Boolean = performInTransactionSuspending(__db) {</span>
+<span class="nc" id="L128">    super@InventarioDao_Impl.guardarMovimiento(movimiento, stockEsperado, nuevoStock)</span>
+<span class="nc" id="L129">  }</span>
+
+<span class="nc" id="L131">  public override suspend fun guardarUsuarios(usuarios: List&lt;Usuario&gt;): Unit = performSuspending(__db, false, true) { _connection -&gt;</span>
+<span class="nc" id="L132">    __upsertAdapterOfUsuario.upsert(_connection, usuarios)</span>
+<span class="nc" id="L133">  }</span>
+
+  public override fun observarProductos(): Flow&lt;List&lt;Producto&gt;&gt; {
+<span class="nc" id="L136">    val _sql: String = &quot;SELECT * FROM productos ORDER BY codigo&quot;</span>
+<span class="nc" id="L137">    return createFlow(__db, false, arrayOf(&quot;productos&quot;)) { _connection -&gt;</span>
+<span class="nc" id="L138">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L139">      try {</span>
+<span class="nc" id="L140">        val _columnIndexOfCodigo: Int = getColumnIndexOrThrow(_stmt, &quot;codigo&quot;)</span>
+<span class="nc" id="L141">        val _columnIndexOfNombre: Int = getColumnIndexOrThrow(_stmt, &quot;nombre&quot;)</span>
+<span class="nc" id="L142">        val _columnIndexOfDescripcion: Int = getColumnIndexOrThrow(_stmt, &quot;descripcion&quot;)</span>
+<span class="nc" id="L143">        val _columnIndexOfCategoria: Int = getColumnIndexOrThrow(_stmt, &quot;categoria&quot;)</span>
+<span class="nc" id="L144">        val _columnIndexOfTipo: Int = getColumnIndexOrThrow(_stmt, &quot;tipo&quot;)</span>
+<span class="nc" id="L145">        val _columnIndexOfPrecio: Int = getColumnIndexOrThrow(_stmt, &quot;precio&quot;)</span>
+<span class="nc" id="L146">        val _columnIndexOfStockActual: Int = getColumnIndexOrThrow(_stmt, &quot;stockActual&quot;)</span>
+<span class="nc" id="L147">        val _columnIndexOfStockMinimo: Int = getColumnIndexOrThrow(_stmt, &quot;stockMinimo&quot;)</span>
+<span class="nc" id="L148">        val _columnIndexOfDetalle: Int = getColumnIndexOrThrow(_stmt, &quot;detalle&quot;)</span>
+<span class="nc" id="L149">        val _columnIndexOfCodigoBarras: Int = getColumnIndexOrThrow(_stmt, &quot;codigoBarras&quot;)</span>
+<span class="nc" id="L150">        val _result: MutableList&lt;Producto&gt; = mutableListOf()</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">        while (_stmt.step()) {</span>
+<span class="nc" id="L152">          val _item: Producto</span>
+<span class="nc" id="L153">          val _tmpCodigo: String</span>
+<span class="nc" id="L154">          _tmpCodigo = _stmt.getText(_columnIndexOfCodigo)</span>
+<span class="nc" id="L155">          val _tmpNombre: String</span>
+<span class="nc" id="L156">          _tmpNombre = _stmt.getText(_columnIndexOfNombre)</span>
+<span class="nc" id="L157">          val _tmpDescripcion: String</span>
+<span class="nc" id="L158">          _tmpDescripcion = _stmt.getText(_columnIndexOfDescripcion)</span>
+<span class="nc" id="L159">          val _tmpCategoria: String</span>
+<span class="nc" id="L160">          _tmpCategoria = _stmt.getText(_columnIndexOfCategoria)</span>
+<span class="nc" id="L161">          val _tmpTipo: String</span>
+<span class="nc" id="L162">          _tmpTipo = _stmt.getText(_columnIndexOfTipo)</span>
+<span class="nc" id="L163">          val _tmpPrecio: Int</span>
+<span class="nc" id="L164">          _tmpPrecio = _stmt.getLong(_columnIndexOfPrecio).toInt()</span>
+<span class="nc" id="L165">          val _tmpStockActual: Int</span>
+<span class="nc" id="L166">          _tmpStockActual = _stmt.getLong(_columnIndexOfStockActual).toInt()</span>
+<span class="nc" id="L167">          val _tmpStockMinimo: Int</span>
+<span class="nc" id="L168">          _tmpStockMinimo = _stmt.getLong(_columnIndexOfStockMinimo).toInt()</span>
+<span class="nc" id="L169">          val _tmpDetalle: String?</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfDetalle)) {</span>
+<span class="nc" id="L171">            _tmpDetalle = null</span>
+          } else {
+<span class="nc" id="L173">            _tmpDetalle = _stmt.getText(_columnIndexOfDetalle)</span>
+          }
+<span class="nc" id="L175">          val _tmpCodigoBarras: String?</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfCodigoBarras)) {</span>
+<span class="nc" id="L177">            _tmpCodigoBarras = null</span>
+          } else {
+<span class="nc" id="L179">            _tmpCodigoBarras = _stmt.getText(_columnIndexOfCodigoBarras)</span>
+          }
+<span class="nc" id="L181">          _item = Producto(_tmpCodigo,_tmpNombre,_tmpDescripcion,_tmpCategoria,_tmpTipo,_tmpPrecio,_tmpStockActual,_tmpStockMinimo,_tmpDetalle,_tmpCodigoBarras)</span>
+<span class="nc" id="L182">          _result.add(_item)</span>
+        }
+<span class="nc" id="L184">        _result</span>
+      } finally {
+<span class="nc" id="L186">        _stmt.close()</span>
+<span class="nc" id="L187">      }</span>
+    }
+  }
+
+  public override fun observarMovimientos(): Flow&lt;List&lt;Movimiento&gt;&gt; {
+<span class="nc" id="L192">    val _sql: String = &quot;SELECT * FROM movimientos ORDER BY fecha DESC, id DESC&quot;</span>
+<span class="nc" id="L193">    return createFlow(__db, false, arrayOf(&quot;movimientos&quot;)) { _connection -&gt;</span>
+<span class="nc" id="L194">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L195">      try {</span>
+<span class="nc" id="L196">        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, &quot;id&quot;)</span>
+<span class="nc" id="L197">        val _columnIndexOfCodigoProducto: Int = getColumnIndexOrThrow(_stmt, &quot;codigoProducto&quot;)</span>
+<span class="nc" id="L198">        val _columnIndexOfTipo: Int = getColumnIndexOrThrow(_stmt, &quot;tipo&quot;)</span>
+<span class="nc" id="L199">        val _columnIndexOfCantidad: Int = getColumnIndexOrThrow(_stmt, &quot;cantidad&quot;)</span>
+<span class="nc" id="L200">        val _columnIndexOfMotivo: Int = getColumnIndexOrThrow(_stmt, &quot;motivo&quot;)</span>
+<span class="nc" id="L201">        val _columnIndexOfFecha: Int = getColumnIndexOrThrow(_stmt, &quot;fecha&quot;)</span>
+<span class="nc" id="L202">        val _columnIndexOfUsuario: Int = getColumnIndexOrThrow(_stmt, &quot;usuario&quot;)</span>
+<span class="nc" id="L203">        val _result: MutableList&lt;Movimiento&gt; = mutableListOf()</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        while (_stmt.step()) {</span>
+<span class="nc" id="L205">          val _item: Movimiento</span>
+<span class="nc" id="L206">          val _tmpId: Int</span>
+<span class="nc" id="L207">          _tmpId = _stmt.getLong(_columnIndexOfId).toInt()</span>
+<span class="nc" id="L208">          val _tmpCodigoProducto: String</span>
+<span class="nc" id="L209">          _tmpCodigoProducto = _stmt.getText(_columnIndexOfCodigoProducto)</span>
+<span class="nc" id="L210">          val _tmpTipo: TipoMovimiento</span>
+<span class="nc" id="L211">          _tmpTipo = __TipoMovimiento_stringToEnum(_stmt.getText(_columnIndexOfTipo))</span>
+<span class="nc" id="L212">          val _tmpCantidad: Int</span>
+<span class="nc" id="L213">          _tmpCantidad = _stmt.getLong(_columnIndexOfCantidad).toInt()</span>
+<span class="nc" id="L214">          val _tmpMotivo: String?</span>
+<span class="nc bnc" id="L215" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfMotivo)) {</span>
+<span class="nc" id="L216">            _tmpMotivo = null</span>
+          } else {
+<span class="nc" id="L218">            _tmpMotivo = _stmt.getText(_columnIndexOfMotivo)</span>
+          }
+<span class="nc" id="L220">          val _tmpFecha: Long</span>
+<span class="nc" id="L221">          _tmpFecha = _stmt.getLong(_columnIndexOfFecha)</span>
+<span class="nc" id="L222">          val _tmpUsuario: Int</span>
+<span class="nc" id="L223">          _tmpUsuario = _stmt.getLong(_columnIndexOfUsuario).toInt()</span>
+<span class="nc" id="L224">          _item = Movimiento(_tmpId,_tmpCodigoProducto,_tmpTipo,_tmpCantidad,_tmpMotivo,_tmpFecha,_tmpUsuario)</span>
+<span class="nc" id="L225">          _result.add(_item)</span>
+        }
+<span class="nc" id="L227">        _result</span>
+      } finally {
+<span class="nc" id="L229">        _stmt.close()</span>
+<span class="nc" id="L230">      }</span>
+    }
+  }
+
+  public override fun observarHistorial(codigo: String): Flow&lt;List&lt;Movimiento&gt;&gt; {
+<span class="nc" id="L235">    val _sql: String = &quot;SELECT * FROM movimientos WHERE codigoProducto = ? ORDER BY fecha DESC, id DESC&quot;</span>
+<span class="nc" id="L236">    return createFlow(__db, false, arrayOf(&quot;movimientos&quot;)) { _connection -&gt;</span>
+<span class="nc" id="L237">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L238">      try {</span>
+<span class="nc" id="L239">        var _argIndex: Int = 1</span>
+<span class="nc" id="L240">        _stmt.bindText(_argIndex, codigo)</span>
+<span class="nc" id="L241">        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, &quot;id&quot;)</span>
+<span class="nc" id="L242">        val _columnIndexOfCodigoProducto: Int = getColumnIndexOrThrow(_stmt, &quot;codigoProducto&quot;)</span>
+<span class="nc" id="L243">        val _columnIndexOfTipo: Int = getColumnIndexOrThrow(_stmt, &quot;tipo&quot;)</span>
+<span class="nc" id="L244">        val _columnIndexOfCantidad: Int = getColumnIndexOrThrow(_stmt, &quot;cantidad&quot;)</span>
+<span class="nc" id="L245">        val _columnIndexOfMotivo: Int = getColumnIndexOrThrow(_stmt, &quot;motivo&quot;)</span>
+<span class="nc" id="L246">        val _columnIndexOfFecha: Int = getColumnIndexOrThrow(_stmt, &quot;fecha&quot;)</span>
+<span class="nc" id="L247">        val _columnIndexOfUsuario: Int = getColumnIndexOrThrow(_stmt, &quot;usuario&quot;)</span>
+<span class="nc" id="L248">        val _result: MutableList&lt;Movimiento&gt; = mutableListOf()</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">        while (_stmt.step()) {</span>
+<span class="nc" id="L250">          val _item: Movimiento</span>
+<span class="nc" id="L251">          val _tmpId: Int</span>
+<span class="nc" id="L252">          _tmpId = _stmt.getLong(_columnIndexOfId).toInt()</span>
+<span class="nc" id="L253">          val _tmpCodigoProducto: String</span>
+<span class="nc" id="L254">          _tmpCodigoProducto = _stmt.getText(_columnIndexOfCodigoProducto)</span>
+<span class="nc" id="L255">          val _tmpTipo: TipoMovimiento</span>
+<span class="nc" id="L256">          _tmpTipo = __TipoMovimiento_stringToEnum(_stmt.getText(_columnIndexOfTipo))</span>
+<span class="nc" id="L257">          val _tmpCantidad: Int</span>
+<span class="nc" id="L258">          _tmpCantidad = _stmt.getLong(_columnIndexOfCantidad).toInt()</span>
+<span class="nc" id="L259">          val _tmpMotivo: String?</span>
+<span class="nc bnc" id="L260" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfMotivo)) {</span>
+<span class="nc" id="L261">            _tmpMotivo = null</span>
+          } else {
+<span class="nc" id="L263">            _tmpMotivo = _stmt.getText(_columnIndexOfMotivo)</span>
+          }
+<span class="nc" id="L265">          val _tmpFecha: Long</span>
+<span class="nc" id="L266">          _tmpFecha = _stmt.getLong(_columnIndexOfFecha)</span>
+<span class="nc" id="L267">          val _tmpUsuario: Int</span>
+<span class="nc" id="L268">          _tmpUsuario = _stmt.getLong(_columnIndexOfUsuario).toInt()</span>
+<span class="nc" id="L269">          _item = Movimiento(_tmpId,_tmpCodigoProducto,_tmpTipo,_tmpCantidad,_tmpMotivo,_tmpFecha,_tmpUsuario)</span>
+<span class="nc" id="L270">          _result.add(_item)</span>
+        }
+<span class="nc" id="L272">        _result</span>
+      } finally {
+<span class="nc" id="L274">        _stmt.close()</span>
+<span class="nc" id="L275">      }</span>
+    }
+  }
+
+  public override fun observarUsuarios(): Flow&lt;List&lt;Usuario&gt;&gt; {
+<span class="nc" id="L280">    val _sql: String = &quot;SELECT * FROM usuarios ORDER BY id&quot;</span>
+<span class="nc" id="L281">    return createFlow(__db, false, arrayOf(&quot;usuarios&quot;)) { _connection -&gt;</span>
+<span class="nc" id="L282">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L283">      try {</span>
+<span class="nc" id="L284">        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, &quot;id&quot;)</span>
+<span class="nc" id="L285">        val _columnIndexOfNombre: Int = getColumnIndexOrThrow(_stmt, &quot;nombre&quot;)</span>
+<span class="nc" id="L286">        val _columnIndexOfRol: Int = getColumnIndexOrThrow(_stmt, &quot;rol&quot;)</span>
+<span class="nc" id="L287">        val _result: MutableList&lt;Usuario&gt; = mutableListOf()</span>
+<span class="nc bnc" id="L288" title="All 2 branches missed.">        while (_stmt.step()) {</span>
+<span class="nc" id="L289">          val _item: Usuario</span>
+<span class="nc" id="L290">          val _tmpId: Int</span>
+<span class="nc" id="L291">          _tmpId = _stmt.getLong(_columnIndexOfId).toInt()</span>
+<span class="nc" id="L292">          val _tmpNombre: String</span>
+<span class="nc" id="L293">          _tmpNombre = _stmt.getText(_columnIndexOfNombre)</span>
+<span class="nc" id="L294">          val _tmpRol: Rol</span>
+<span class="nc" id="L295">          _tmpRol = __Rol_stringToEnum(_stmt.getText(_columnIndexOfRol))</span>
+<span class="nc" id="L296">          _item = Usuario(_tmpId,_tmpNombre,_tmpRol)</span>
+<span class="nc" id="L297">          _result.add(_item)</span>
+        }
+<span class="nc" id="L299">        _result</span>
+      } finally {
+<span class="nc" id="L301">        _stmt.close()</span>
+<span class="nc" id="L302">      }</span>
+    }
+  }
+
+  public override suspend fun buscarProducto(codigo: String): Producto? {
+<span class="nc" id="L307">    val _sql: String = &quot;SELECT * FROM productos WHERE codigo = ?&quot;</span>
+<span class="nc" id="L308">    return performSuspending(__db, true, false) { _connection -&gt;</span>
+<span class="nc" id="L309">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L310">      try {</span>
+<span class="nc" id="L311">        var _argIndex: Int = 1</span>
+<span class="nc" id="L312">        _stmt.bindText(_argIndex, codigo)</span>
+<span class="nc" id="L313">        val _columnIndexOfCodigo: Int = getColumnIndexOrThrow(_stmt, &quot;codigo&quot;)</span>
+<span class="nc" id="L314">        val _columnIndexOfNombre: Int = getColumnIndexOrThrow(_stmt, &quot;nombre&quot;)</span>
+<span class="nc" id="L315">        val _columnIndexOfDescripcion: Int = getColumnIndexOrThrow(_stmt, &quot;descripcion&quot;)</span>
+<span class="nc" id="L316">        val _columnIndexOfCategoria: Int = getColumnIndexOrThrow(_stmt, &quot;categoria&quot;)</span>
+<span class="nc" id="L317">        val _columnIndexOfTipo: Int = getColumnIndexOrThrow(_stmt, &quot;tipo&quot;)</span>
+<span class="nc" id="L318">        val _columnIndexOfPrecio: Int = getColumnIndexOrThrow(_stmt, &quot;precio&quot;)</span>
+<span class="nc" id="L319">        val _columnIndexOfStockActual: Int = getColumnIndexOrThrow(_stmt, &quot;stockActual&quot;)</span>
+<span class="nc" id="L320">        val _columnIndexOfStockMinimo: Int = getColumnIndexOrThrow(_stmt, &quot;stockMinimo&quot;)</span>
+<span class="nc" id="L321">        val _columnIndexOfDetalle: Int = getColumnIndexOrThrow(_stmt, &quot;detalle&quot;)</span>
+<span class="nc" id="L322">        val _columnIndexOfCodigoBarras: Int = getColumnIndexOrThrow(_stmt, &quot;codigoBarras&quot;)</span>
+<span class="nc" id="L323">        val _result: Producto?</span>
+<span class="nc bnc" id="L324" title="All 2 branches missed.">        if (_stmt.step()) {</span>
+<span class="nc" id="L325">          val _tmpCodigo: String</span>
+<span class="nc" id="L326">          _tmpCodigo = _stmt.getText(_columnIndexOfCodigo)</span>
+<span class="nc" id="L327">          val _tmpNombre: String</span>
+<span class="nc" id="L328">          _tmpNombre = _stmt.getText(_columnIndexOfNombre)</span>
+<span class="nc" id="L329">          val _tmpDescripcion: String</span>
+<span class="nc" id="L330">          _tmpDescripcion = _stmt.getText(_columnIndexOfDescripcion)</span>
+<span class="nc" id="L331">          val _tmpCategoria: String</span>
+<span class="nc" id="L332">          _tmpCategoria = _stmt.getText(_columnIndexOfCategoria)</span>
+<span class="nc" id="L333">          val _tmpTipo: String</span>
+<span class="nc" id="L334">          _tmpTipo = _stmt.getText(_columnIndexOfTipo)</span>
+<span class="nc" id="L335">          val _tmpPrecio: Int</span>
+<span class="nc" id="L336">          _tmpPrecio = _stmt.getLong(_columnIndexOfPrecio).toInt()</span>
+<span class="nc" id="L337">          val _tmpStockActual: Int</span>
+<span class="nc" id="L338">          _tmpStockActual = _stmt.getLong(_columnIndexOfStockActual).toInt()</span>
+<span class="nc" id="L339">          val _tmpStockMinimo: Int</span>
+<span class="nc" id="L340">          _tmpStockMinimo = _stmt.getLong(_columnIndexOfStockMinimo).toInt()</span>
+<span class="nc" id="L341">          val _tmpDetalle: String?</span>
+<span class="nc bnc" id="L342" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfDetalle)) {</span>
+<span class="nc" id="L343">            _tmpDetalle = null</span>
+          } else {
+<span class="nc" id="L345">            _tmpDetalle = _stmt.getText(_columnIndexOfDetalle)</span>
+          }
+<span class="nc" id="L347">          val _tmpCodigoBarras: String?</span>
+<span class="nc bnc" id="L348" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfCodigoBarras)) {</span>
+<span class="nc" id="L349">            _tmpCodigoBarras = null</span>
+          } else {
+<span class="nc" id="L351">            _tmpCodigoBarras = _stmt.getText(_columnIndexOfCodigoBarras)</span>
+          }
+<span class="nc" id="L353">          _result = Producto(_tmpCodigo,_tmpNombre,_tmpDescripcion,_tmpCategoria,_tmpTipo,_tmpPrecio,_tmpStockActual,_tmpStockMinimo,_tmpDetalle,_tmpCodigoBarras)</span>
+        } else {
+<span class="nc" id="L355">          _result = null</span>
+        }
+<span class="nc" id="L357">        _result</span>
+      } finally {
+<span class="nc" id="L359">        _stmt.close()</span>
+<span class="nc" id="L360">      }</span>
+    }
+  }
+
+  public override suspend fun buscarPorCodigoBarras(codigoBarras: String): Producto? {
+<span class="nc" id="L365">    val _sql: String = &quot;SELECT * FROM productos WHERE codigoBarras = ?&quot;</span>
+<span class="nc" id="L366">    return performSuspending(__db, true, false) { _connection -&gt;</span>
+<span class="nc" id="L367">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L368">      try {</span>
+<span class="nc" id="L369">        var _argIndex: Int = 1</span>
+<span class="nc" id="L370">        _stmt.bindText(_argIndex, codigoBarras)</span>
+<span class="nc" id="L371">        val _columnIndexOfCodigo: Int = getColumnIndexOrThrow(_stmt, &quot;codigo&quot;)</span>
+<span class="nc" id="L372">        val _columnIndexOfNombre: Int = getColumnIndexOrThrow(_stmt, &quot;nombre&quot;)</span>
+<span class="nc" id="L373">        val _columnIndexOfDescripcion: Int = getColumnIndexOrThrow(_stmt, &quot;descripcion&quot;)</span>
+<span class="nc" id="L374">        val _columnIndexOfCategoria: Int = getColumnIndexOrThrow(_stmt, &quot;categoria&quot;)</span>
+<span class="nc" id="L375">        val _columnIndexOfTipo: Int = getColumnIndexOrThrow(_stmt, &quot;tipo&quot;)</span>
+<span class="nc" id="L376">        val _columnIndexOfPrecio: Int = getColumnIndexOrThrow(_stmt, &quot;precio&quot;)</span>
+<span class="nc" id="L377">        val _columnIndexOfStockActual: Int = getColumnIndexOrThrow(_stmt, &quot;stockActual&quot;)</span>
+<span class="nc" id="L378">        val _columnIndexOfStockMinimo: Int = getColumnIndexOrThrow(_stmt, &quot;stockMinimo&quot;)</span>
+<span class="nc" id="L379">        val _columnIndexOfDetalle: Int = getColumnIndexOrThrow(_stmt, &quot;detalle&quot;)</span>
+<span class="nc" id="L380">        val _columnIndexOfCodigoBarras: Int = getColumnIndexOrThrow(_stmt, &quot;codigoBarras&quot;)</span>
+<span class="nc" id="L381">        val _result: Producto?</span>
+<span class="nc bnc" id="L382" title="All 2 branches missed.">        if (_stmt.step()) {</span>
+<span class="nc" id="L383">          val _tmpCodigo: String</span>
+<span class="nc" id="L384">          _tmpCodigo = _stmt.getText(_columnIndexOfCodigo)</span>
+<span class="nc" id="L385">          val _tmpNombre: String</span>
+<span class="nc" id="L386">          _tmpNombre = _stmt.getText(_columnIndexOfNombre)</span>
+<span class="nc" id="L387">          val _tmpDescripcion: String</span>
+<span class="nc" id="L388">          _tmpDescripcion = _stmt.getText(_columnIndexOfDescripcion)</span>
+<span class="nc" id="L389">          val _tmpCategoria: String</span>
+<span class="nc" id="L390">          _tmpCategoria = _stmt.getText(_columnIndexOfCategoria)</span>
+<span class="nc" id="L391">          val _tmpTipo: String</span>
+<span class="nc" id="L392">          _tmpTipo = _stmt.getText(_columnIndexOfTipo)</span>
+<span class="nc" id="L393">          val _tmpPrecio: Int</span>
+<span class="nc" id="L394">          _tmpPrecio = _stmt.getLong(_columnIndexOfPrecio).toInt()</span>
+<span class="nc" id="L395">          val _tmpStockActual: Int</span>
+<span class="nc" id="L396">          _tmpStockActual = _stmt.getLong(_columnIndexOfStockActual).toInt()</span>
+<span class="nc" id="L397">          val _tmpStockMinimo: Int</span>
+<span class="nc" id="L398">          _tmpStockMinimo = _stmt.getLong(_columnIndexOfStockMinimo).toInt()</span>
+<span class="nc" id="L399">          val _tmpDetalle: String?</span>
+<span class="nc bnc" id="L400" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfDetalle)) {</span>
+<span class="nc" id="L401">            _tmpDetalle = null</span>
+          } else {
+<span class="nc" id="L403">            _tmpDetalle = _stmt.getText(_columnIndexOfDetalle)</span>
+          }
+<span class="nc" id="L405">          val _tmpCodigoBarras: String?</span>
+<span class="nc bnc" id="L406" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfCodigoBarras)) {</span>
+<span class="nc" id="L407">            _tmpCodigoBarras = null</span>
+          } else {
+<span class="nc" id="L409">            _tmpCodigoBarras = _stmt.getText(_columnIndexOfCodigoBarras)</span>
+          }
+<span class="nc" id="L411">          _result = Producto(_tmpCodigo,_tmpNombre,_tmpDescripcion,_tmpCategoria,_tmpTipo,_tmpPrecio,_tmpStockActual,_tmpStockMinimo,_tmpDetalle,_tmpCodigoBarras)</span>
+        } else {
+<span class="nc" id="L413">          _result = null</span>
+        }
+<span class="nc" id="L415">        _result</span>
+      } finally {
+<span class="nc" id="L417">        _stmt.close()</span>
+<span class="nc" id="L418">      }</span>
+    }
+  }
+
+  public override suspend fun obtenerProductos(): List&lt;Producto&gt; {
+<span class="nc" id="L423">    val _sql: String = &quot;SELECT * FROM productos ORDER BY codigo&quot;</span>
+<span class="nc" id="L424">    return performSuspending(__db, true, false) { _connection -&gt;</span>
+<span class="nc" id="L425">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L426">      try {</span>
+<span class="nc" id="L427">        val _columnIndexOfCodigo: Int = getColumnIndexOrThrow(_stmt, &quot;codigo&quot;)</span>
+<span class="nc" id="L428">        val _columnIndexOfNombre: Int = getColumnIndexOrThrow(_stmt, &quot;nombre&quot;)</span>
+<span class="nc" id="L429">        val _columnIndexOfDescripcion: Int = getColumnIndexOrThrow(_stmt, &quot;descripcion&quot;)</span>
+<span class="nc" id="L430">        val _columnIndexOfCategoria: Int = getColumnIndexOrThrow(_stmt, &quot;categoria&quot;)</span>
+<span class="nc" id="L431">        val _columnIndexOfTipo: Int = getColumnIndexOrThrow(_stmt, &quot;tipo&quot;)</span>
+<span class="nc" id="L432">        val _columnIndexOfPrecio: Int = getColumnIndexOrThrow(_stmt, &quot;precio&quot;)</span>
+<span class="nc" id="L433">        val _columnIndexOfStockActual: Int = getColumnIndexOrThrow(_stmt, &quot;stockActual&quot;)</span>
+<span class="nc" id="L434">        val _columnIndexOfStockMinimo: Int = getColumnIndexOrThrow(_stmt, &quot;stockMinimo&quot;)</span>
+<span class="nc" id="L435">        val _columnIndexOfDetalle: Int = getColumnIndexOrThrow(_stmt, &quot;detalle&quot;)</span>
+<span class="nc" id="L436">        val _columnIndexOfCodigoBarras: Int = getColumnIndexOrThrow(_stmt, &quot;codigoBarras&quot;)</span>
+<span class="nc" id="L437">        val _result: MutableList&lt;Producto&gt; = mutableListOf()</span>
+<span class="nc bnc" id="L438" title="All 2 branches missed.">        while (_stmt.step()) {</span>
+<span class="nc" id="L439">          val _item: Producto</span>
+<span class="nc" id="L440">          val _tmpCodigo: String</span>
+<span class="nc" id="L441">          _tmpCodigo = _stmt.getText(_columnIndexOfCodigo)</span>
+<span class="nc" id="L442">          val _tmpNombre: String</span>
+<span class="nc" id="L443">          _tmpNombre = _stmt.getText(_columnIndexOfNombre)</span>
+<span class="nc" id="L444">          val _tmpDescripcion: String</span>
+<span class="nc" id="L445">          _tmpDescripcion = _stmt.getText(_columnIndexOfDescripcion)</span>
+<span class="nc" id="L446">          val _tmpCategoria: String</span>
+<span class="nc" id="L447">          _tmpCategoria = _stmt.getText(_columnIndexOfCategoria)</span>
+<span class="nc" id="L448">          val _tmpTipo: String</span>
+<span class="nc" id="L449">          _tmpTipo = _stmt.getText(_columnIndexOfTipo)</span>
+<span class="nc" id="L450">          val _tmpPrecio: Int</span>
+<span class="nc" id="L451">          _tmpPrecio = _stmt.getLong(_columnIndexOfPrecio).toInt()</span>
+<span class="nc" id="L452">          val _tmpStockActual: Int</span>
+<span class="nc" id="L453">          _tmpStockActual = _stmt.getLong(_columnIndexOfStockActual).toInt()</span>
+<span class="nc" id="L454">          val _tmpStockMinimo: Int</span>
+<span class="nc" id="L455">          _tmpStockMinimo = _stmt.getLong(_columnIndexOfStockMinimo).toInt()</span>
+<span class="nc" id="L456">          val _tmpDetalle: String?</span>
+<span class="nc bnc" id="L457" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfDetalle)) {</span>
+<span class="nc" id="L458">            _tmpDetalle = null</span>
+          } else {
+<span class="nc" id="L460">            _tmpDetalle = _stmt.getText(_columnIndexOfDetalle)</span>
+          }
+<span class="nc" id="L462">          val _tmpCodigoBarras: String?</span>
+<span class="nc bnc" id="L463" title="All 2 branches missed.">          if (_stmt.isNull(_columnIndexOfCodigoBarras)) {</span>
+<span class="nc" id="L464">            _tmpCodigoBarras = null</span>
+          } else {
+<span class="nc" id="L466">            _tmpCodigoBarras = _stmt.getText(_columnIndexOfCodigoBarras)</span>
+          }
+<span class="nc" id="L468">          _item = Producto(_tmpCodigo,_tmpNombre,_tmpDescripcion,_tmpCategoria,_tmpTipo,_tmpPrecio,_tmpStockActual,_tmpStockMinimo,_tmpDetalle,_tmpCodigoBarras)</span>
+<span class="nc" id="L469">          _result.add(_item)</span>
+        }
+<span class="nc" id="L471">        _result</span>
+      } finally {
+<span class="nc" id="L473">        _stmt.close()</span>
+<span class="nc" id="L474">      }</span>
+    }
+  }
+
+  public override suspend fun obtenerCategorias(): List&lt;String&gt; {
+<span class="nc" id="L479">    val _sql: String = &quot;SELECT DISTINCT categoria FROM productos&quot;</span>
+<span class="nc" id="L480">    return performSuspending(__db, true, false) { _connection -&gt;</span>
+<span class="nc" id="L481">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L482">      try {</span>
+<span class="nc" id="L483">        val _result: MutableList&lt;String&gt; = mutableListOf()</span>
+<span class="nc bnc" id="L484" title="All 2 branches missed.">        while (_stmt.step()) {</span>
+<span class="nc" id="L485">          val _item: String</span>
+<span class="nc" id="L486">          _item = _stmt.getText(0)</span>
+<span class="nc" id="L487">          _result.add(_item)</span>
+        }
+<span class="nc" id="L489">        _result</span>
+      } finally {
+<span class="nc" id="L491">        _stmt.close()</span>
+<span class="nc" id="L492">      }</span>
+    }
+  }
+
+  public override suspend fun buscarUsuario(id: Int): Usuario? {
+<span class="nc" id="L497">    val _sql: String = &quot;SELECT * FROM usuarios WHERE id = ?&quot;</span>
+<span class="nc" id="L498">    return performSuspending(__db, true, false) { _connection -&gt;</span>
+<span class="nc" id="L499">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L500">      try {</span>
+<span class="nc" id="L501">        var _argIndex: Int = 1</span>
+<span class="nc" id="L502">        _stmt.bindLong(_argIndex, id.toLong())</span>
+<span class="nc" id="L503">        val _columnIndexOfId: Int = getColumnIndexOrThrow(_stmt, &quot;id&quot;)</span>
+<span class="nc" id="L504">        val _columnIndexOfNombre: Int = getColumnIndexOrThrow(_stmt, &quot;nombre&quot;)</span>
+<span class="nc" id="L505">        val _columnIndexOfRol: Int = getColumnIndexOrThrow(_stmt, &quot;rol&quot;)</span>
+<span class="nc" id="L506">        val _result: Usuario?</span>
+<span class="nc bnc" id="L507" title="All 2 branches missed.">        if (_stmt.step()) {</span>
+<span class="nc" id="L508">          val _tmpId: Int</span>
+<span class="nc" id="L509">          _tmpId = _stmt.getLong(_columnIndexOfId).toInt()</span>
+<span class="nc" id="L510">          val _tmpNombre: String</span>
+<span class="nc" id="L511">          _tmpNombre = _stmt.getText(_columnIndexOfNombre)</span>
+<span class="nc" id="L512">          val _tmpRol: Rol</span>
+<span class="nc" id="L513">          _tmpRol = __Rol_stringToEnum(_stmt.getText(_columnIndexOfRol))</span>
+<span class="nc" id="L514">          _result = Usuario(_tmpId,_tmpNombre,_tmpRol)</span>
+        } else {
+<span class="nc" id="L516">          _result = null</span>
+        }
+<span class="nc" id="L518">        _result</span>
+      } finally {
+<span class="nc" id="L520">        _stmt.close()</span>
+<span class="nc" id="L521">      }</span>
+    }
+  }
+
+  public override suspend fun actualizarDatosProducto(
+    codigo: String,
+    nombre: String,
+    descripcion: String,
+    categoria: String,
+    tipo: String,
+    precio: Int,
+    stockMinimo: Int,
+    detalle: String?,
+    codigoBarras: String?,
+  ): Int {
+<span class="nc" id="L536">    val _sql: String = &quot;&quot;&quot;</span>
+        |UPDATE productos SET nombre = ?, descripcion = ?,
+        |        categoria = ?, tipo = ?, precio = ?,
+        |        stockMinimo = ?, detalle = ?, codigoBarras = ?
+        |        WHERE codigo = ?
+<span class="nc" id="L541">        &quot;&quot;&quot;.trimMargin()</span>
+<span class="nc" id="L542">    return performSuspending(__db, false, true) { _connection -&gt;</span>
+<span class="nc" id="L543">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L544">      try {</span>
+<span class="nc" id="L545">        var _argIndex: Int = 1</span>
+<span class="nc" id="L546">        _stmt.bindText(_argIndex, nombre)</span>
+<span class="nc" id="L547">        _argIndex = 2</span>
+<span class="nc" id="L548">        _stmt.bindText(_argIndex, descripcion)</span>
+<span class="nc" id="L549">        _argIndex = 3</span>
+<span class="nc" id="L550">        _stmt.bindText(_argIndex, categoria)</span>
+<span class="nc" id="L551">        _argIndex = 4</span>
+<span class="nc" id="L552">        _stmt.bindText(_argIndex, tipo)</span>
+<span class="nc" id="L553">        _argIndex = 5</span>
+<span class="nc" id="L554">        _stmt.bindLong(_argIndex, precio.toLong())</span>
+<span class="nc" id="L555">        _argIndex = 6</span>
+<span class="nc" id="L556">        _stmt.bindLong(_argIndex, stockMinimo.toLong())</span>
+<span class="nc" id="L557">        _argIndex = 7</span>
+<span class="nc bnc" id="L558" title="All 2 branches missed.">        if (detalle == null) {</span>
+<span class="nc" id="L559">          _stmt.bindNull(_argIndex)</span>
+        } else {
+<span class="nc" id="L561">          _stmt.bindText(_argIndex, detalle)</span>
+        }
+<span class="nc" id="L563">        _argIndex = 8</span>
+<span class="nc bnc" id="L564" title="All 2 branches missed.">        if (codigoBarras == null) {</span>
+<span class="nc" id="L565">          _stmt.bindNull(_argIndex)</span>
+        } else {
+<span class="nc" id="L567">          _stmt.bindText(_argIndex, codigoBarras)</span>
+        }
+<span class="nc" id="L569">        _argIndex = 9</span>
+<span class="nc" id="L570">        _stmt.bindText(_argIndex, codigo)</span>
+<span class="nc" id="L571">        _stmt.step()</span>
+<span class="nc" id="L572">        getTotalChangedRows(_connection)</span>
+      } finally {
+<span class="nc" id="L574">        _stmt.close()</span>
+<span class="nc" id="L575">      }</span>
+    }
+  }
+
+  public override suspend fun actualizarStock(
+    codigo: String,
+    stockEsperado: Int,
+    nuevoStock: Int,
+  ): Int {
+<span class="nc" id="L584">    val _sql: String = &quot;&quot;&quot;</span>
+        |UPDATE productos SET stockActual = ?
+        |        WHERE codigo = ? AND stockActual = ? AND ? &gt;= 0
+<span class="nc" id="L587">        &quot;&quot;&quot;.trimMargin()</span>
+<span class="nc" id="L588">    return performSuspending(__db, false, true) { _connection -&gt;</span>
+<span class="nc" id="L589">      val _stmt: SQLiteStatement = _connection.prepare(_sql)</span>
+<span class="nc" id="L590">      try {</span>
+<span class="nc" id="L591">        var _argIndex: Int = 1</span>
+<span class="nc" id="L592">        _stmt.bindLong(_argIndex, nuevoStock.toLong())</span>
+<span class="nc" id="L593">        _argIndex = 2</span>
+<span class="nc" id="L594">        _stmt.bindText(_argIndex, codigo)</span>
+<span class="nc" id="L595">        _argIndex = 3</span>
+<span class="nc" id="L596">        _stmt.bindLong(_argIndex, stockEsperado.toLong())</span>
+<span class="nc" id="L597">        _argIndex = 4</span>
+<span class="nc" id="L598">        _stmt.bindLong(_argIndex, nuevoStock.toLong())</span>
+<span class="nc" id="L599">        _stmt.step()</span>
+<span class="nc" id="L600">        getTotalChangedRows(_connection)</span>
+      } finally {
+<span class="nc" id="L602">        _stmt.close()</span>
+<span class="nc" id="L603">      }</span>
+    }
+  }
+
+<span class="nc bnc" id="L607" title="All 4 branches missed.">  private fun __TipoMovimiento_enumToString(_value: TipoMovimiento): String = when (_value) {</span>
+<span class="nc" id="L608">    TipoMovimiento.ENTRADA -&gt; &quot;ENTRADA&quot;</span>
+<span class="nc" id="L609">    TipoMovimiento.SALIDA_VENTA -&gt; &quot;SALIDA_VENTA&quot;</span>
+<span class="nc" id="L610">    TipoMovimiento.SALIDA_CONSUMO -&gt; &quot;SALIDA_CONSUMO&quot;</span>
+<span class="nc" id="L611">    TipoMovimiento.AJUSTE -&gt; &quot;AJUSTE&quot;</span>
+<span class="nc" id="L612">  }</span>
+
+<span class="nc bnc" id="L614" title="All 3 branches missed.">  private fun __Rol_enumToString(_value: Rol): String = when (_value) {</span>
+<span class="nc" id="L615">    Rol.ADMINISTRADOR -&gt; &quot;ADMINISTRADOR&quot;</span>
+<span class="nc" id="L616">    Rol.VENDEDOR -&gt; &quot;VENDEDOR&quot;</span>
+<span class="nc" id="L617">    Rol.ENCARGADO_INVENTARIO -&gt; &quot;ENCARGADO_INVENTARIO&quot;</span>
+<span class="nc" id="L618">  }</span>
+
+<span class="nc bnc" id="L620" title="All 5 branches missed.">  private fun __TipoMovimiento_stringToEnum(_value: String): TipoMovimiento = when (_value) {</span>
+<span class="nc" id="L621">    &quot;ENTRADA&quot; -&gt; TipoMovimiento.ENTRADA</span>
+<span class="nc" id="L622">    &quot;SALIDA_VENTA&quot; -&gt; TipoMovimiento.SALIDA_VENTA</span>
+<span class="nc" id="L623">    &quot;SALIDA_CONSUMO&quot; -&gt; TipoMovimiento.SALIDA_CONSUMO</span>
+<span class="nc" id="L624">    &quot;AJUSTE&quot; -&gt; TipoMovimiento.AJUSTE</span>
+<span class="nc" id="L625">    else -&gt; throw IllegalArgumentException(&quot;Can't convert value to enum, unknown value: &quot; + _value)</span>
+<span class="nc" id="L626">  }</span>
+
+<span class="nc bnc" id="L628" title="All 4 branches missed.">  private fun __Rol_stringToEnum(_value: String): Rol = when (_value) {</span>
+<span class="nc" id="L629">    &quot;ADMINISTRADOR&quot; -&gt; Rol.ADMINISTRADOR</span>
+<span class="nc" id="L630">    &quot;VENDEDOR&quot; -&gt; Rol.VENDEDOR</span>
+<span class="nc" id="L631">    &quot;ENCARGADO_INVENTARIO&quot; -&gt; Rol.ENCARGADO_INVENTARIO</span>
+<span class="nc" id="L632">    else -&gt; throw IllegalArgumentException(&quot;Can't convert value to enum, unknown value: &quot; + _value)</span>
+<span class="nc" id="L633">  }</span>
+
+  public companion object {
+<span class="nc" id="L636">    public fun getRequiredConverters(): List&lt;KClass&lt;*&gt;&gt; = emptyList()</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

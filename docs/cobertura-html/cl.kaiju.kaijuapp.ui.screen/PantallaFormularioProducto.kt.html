@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PantallaFormularioProducto.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.screen</a> &gt; <span class="el_source">PantallaFormularioProducto.kt</span></div><h1>PantallaFormularioProducto.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.model.FormularioProductoErrores
+import cl.kaiju.kaijuapp.model.FormularioProductoEstado
+import cl.kaiju.kaijuapp.ui.components.CampoFormulario
+import cl.kaiju.kaijuapp.ui.components.CampoConSugerencias
+import cl.kaiju.kaijuapp.ui.theme.KaijuAppTheme
+
+/**
+ * RF-05. Solo dibuja el estado del formulario; validar (RN-02, RN-03) y guardar le toca al
+ * InventarioViewModel. Al editar, el código y el stock actual quedan bloqueados: el stock
+ * cambia solo con movimientos para no perder la trazabilidad (RN-05).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantallaFormularioProducto(
+    estado: FormularioProductoEstado,
+    esEdicion: Boolean,
+    guardando: Boolean,
+    categorias: List&lt;String&gt;,
+    onCodigoChange: (String) -&gt; Unit,
+    onNombreChange: (String) -&gt; Unit,
+    onDescripcionChange: (String) -&gt; Unit,
+    onCategoriaChange: (String) -&gt; Unit,
+    onTipoChange: (String) -&gt; Unit,
+    onPrecioChange: (String) -&gt; Unit,
+    onStockActualChange: (String) -&gt; Unit,
+    onStockMinimoChange: (String) -&gt; Unit,
+    onDetalleChange: (String) -&gt; Unit,
+    onCodigoBarrasChange: (String) -&gt; Unit,
+    onEscanearCodigoBarras: () -&gt; Unit,
+    onGuardar: () -&gt; Unit,
+    onVolver: () -&gt; Unit,
+<span class="nc" id="L71">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L73">    val errores = estado.errores</span>
+
+<span class="nc" id="L75">    Scaffold(</span>
+<span class="nc" id="L76">        modifier = modifier,</span>
+<span class="nc" id="L77">        topBar = {</span>
+<span class="nc" id="L78">            TopAppBar(</span>
+<span class="nc" id="L79">                title = {</span>
+<span class="nc" id="L80">                    Text(</span>
+<span class="nc" id="L81">                        stringResource(</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">                            if (esEdicion) R.string.formulario_producto_editar</span>
+<span class="nc" id="L83">                            else R.string.formulario_producto_nuevo</span>
+                        )
+                    )
+<span class="nc" id="L86">                },</span>
+<span class="nc" id="L87">                navigationIcon = {</span>
+<span class="nc" id="L88">                    IconButton(onClick = onVolver) {</span>
+<span class="nc" id="L89">                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver))</span>
+<span class="nc" id="L90">                    }</span>
+<span class="nc" id="L91">                }</span>
+            )
+<span class="nc" id="L93">        }</span>
+<span class="nc" id="L94">    ) { padding -&gt;</span>
+<span class="nc" id="L95">        Column(</span>
+<span class="nc" id="L96">            modifier = Modifier</span>
+<span class="nc" id="L97">                .fillMaxSize()</span>
+<span class="nc" id="L98">                .padding(padding)</span>
+<span class="nc" id="L99">                .verticalScroll(rememberScrollState())</span>
+<span class="nc" id="L100">                .padding(16.dp),</span>
+<span class="nc" id="L101">            verticalArrangement = Arrangement.spacedBy(4.dp)</span>
+        ) {
+<span class="nc" id="L103">            CampoFormulario(</span>
+<span class="nc" id="L104">                valor = estado.codigo,</span>
+<span class="nc" id="L105">                onValorChange = onCodigoChange,</span>
+<span class="nc" id="L106">                etiqueta = stringResource(R.string.campo_codigo),</span>
+<span class="nc" id="L107">                icono = Icons.Filled.Info,</span>
+<span class="nc" id="L108">                error = errores.codigo,</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">                ayuda = if (esEdicion) stringResource(R.string.campo_codigo_bloqueado) else null,</span>
+<span class="nc" id="L110">                soloLectura = esEdicion</span>
+            )
+<span class="nc" id="L112">            CampoFormulario(</span>
+<span class="nc" id="L113">                valor = estado.nombre,</span>
+<span class="nc" id="L114">                onValorChange = onNombreChange,</span>
+<span class="nc" id="L115">                etiqueta = stringResource(R.string.campo_nombre),</span>
+<span class="nc" id="L116">                icono = Icons.Filled.Create,</span>
+<span class="nc" id="L117">                error = errores.nombre</span>
+            )
+<span class="nc" id="L119">            CampoFormulario(</span>
+<span class="nc" id="L120">                valor = estado.descripcion,</span>
+<span class="nc" id="L121">                onValorChange = onDescripcionChange,</span>
+<span class="nc" id="L122">                etiqueta = stringResource(R.string.campo_descripcion),</span>
+<span class="nc" id="L123">                icono = Icons.AutoMirrored.Filled.List,</span>
+<span class="nc" id="L124">                lineasMaximas = 3</span>
+            )
+<span class="nc" id="L126">            CampoConSugerencias(</span>
+<span class="nc" id="L127">                valor = estado.categoria,</span>
+<span class="nc" id="L128">                onValorChange = onCategoriaChange,</span>
+<span class="nc" id="L129">                sugerencias = categorias,</span>
+<span class="nc" id="L130">                etiqueta = stringResource(R.string.campo_categoria),</span>
+<span class="nc" id="L131">                icono = Icons.Filled.Menu,</span>
+<span class="nc" id="L132">                error = errores.categoria</span>
+            )
+<span class="nc" id="L134">            CampoFormulario(</span>
+<span class="nc" id="L135">                valor = estado.tipo,</span>
+<span class="nc" id="L136">                onValorChange = onTipoChange,</span>
+<span class="nc" id="L137">                etiqueta = stringResource(R.string.campo_tipo),</span>
+<span class="nc" id="L138">                icono = Icons.Filled.Build</span>
+            )
+<span class="nc" id="L140">            CampoFormulario(</span>
+<span class="nc" id="L141">                valor = estado.precio,</span>
+<span class="nc" id="L142">                onValorChange = onPrecioChange,</span>
+<span class="nc" id="L143">                etiqueta = stringResource(R.string.campo_precio),</span>
+<span class="nc" id="L144">                icono = Icons.Filled.ShoppingCart,</span>
+<span class="nc" id="L145">                error = errores.precio,</span>
+<span class="nc" id="L146">                tipoTeclado = KeyboardType.Number</span>
+            )
+<span class="nc" id="L148">            CampoFormulario(</span>
+<span class="nc" id="L149">                valor = estado.stockActual,</span>
+<span class="nc" id="L150">                onValorChange = onStockActualChange,</span>
+<span class="nc" id="L151">                etiqueta = stringResource(R.string.campo_stock_actual),</span>
+<span class="nc" id="L152">                error = errores.stockActual,</span>
+<span class="nc" id="L153">                icono = Icons.Filled.Home,</span>
+<span class="nc bnc" id="L154" title="All 2 branches missed.">                ayuda = if (esEdicion) stringResource(R.string.campo_stock_actual_bloqueado) else null,</span>
+<span class="nc" id="L155">                tipoTeclado = KeyboardType.Number,</span>
+<span class="nc" id="L156">                soloLectura = esEdicion</span>
+            )
+<span class="nc" id="L158">            CampoFormulario(</span>
+<span class="nc" id="L159">                valor = estado.stockMinimo,</span>
+<span class="nc" id="L160">                onValorChange = onStockMinimoChange,</span>
+<span class="nc" id="L161">                etiqueta = stringResource(R.string.campo_stock_minimo),</span>
+<span class="nc" id="L162">                icono = Icons.Filled.Notifications,</span>
+<span class="nc" id="L163">                error = errores.stockMinimo,</span>
+<span class="nc" id="L164">                tipoTeclado = KeyboardType.Number</span>
+            )
+<span class="nc" id="L166">            CampoFormulario(</span>
+<span class="nc" id="L167">                valor = estado.detalle,</span>
+<span class="nc" id="L168">                onValorChange = onDetalleChange,</span>
+<span class="nc" id="L169">                etiqueta = stringResource(R.string.campo_detalle),</span>
+<span class="nc" id="L170">                icono = Icons.Filled.Edit</span>
+            )
+<span class="nc" id="L172">            CampoFormulario(</span>
+<span class="nc" id="L173">                valor = estado.codigoBarras,</span>
+<span class="nc" id="L174">                onValorChange = onCodigoBarrasChange,</span>
+<span class="nc" id="L175">                etiqueta = stringResource(R.string.campo_codigo_barras),</span>
+<span class="nc" id="L176">                icono = Icons.Filled.Search,</span>
+<span class="nc" id="L177">                error = errores.codigoBarras,</span>
+<span class="nc" id="L178">                tipoTeclado = KeyboardType.Number,</span>
+<span class="nc" id="L179">                accion = {</span>
+<span class="nc" id="L180">                    IconButton(onClick = onEscanearCodigoBarras) {</span>
+<span class="nc" id="L181">                        Icon(</span>
+<span class="nc" id="L182">                            painterResource(R.drawable.ic_codigo_barras),</span>
+<span class="nc" id="L183">                            contentDescription = stringResource(R.string.escanear_codigo_barras)</span>
+                        )
+<span class="nc" id="L185">                    }</span>
+<span class="nc" id="L186">                }</span>
+            )
+<span class="nc" id="L188">            Button(</span>
+<span class="nc" id="L189">                onClick = onGuardar,</span>
+                // desactivado mientras se guarda asi un doble clic no intenta guardar dos veces
+<span class="nc bnc" id="L191" title="All 2 branches missed.">                enabled = !guardando,</span>
+<span class="nc" id="L192">                modifier = Modifier</span>
+<span class="nc" id="L193">                    .fillMaxWidth()</span>
+<span class="nc" id="L194">                    .padding(top = 12.dp)</span>
+<span class="nc" id="L195">            ) {</span>
+<span class="nc" id="L196">                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))</span>
+<span class="nc" id="L197">                Text(</span>
+<span class="nc" id="L198">                    text = stringResource(</span>
+<span class="nc bnc" id="L199" title="All 2 branches missed.">                        if (esEdicion) R.string.formulario_producto_guardar</span>
+<span class="nc" id="L200">                        else R.string.formulario_producto_crear</span>
+                    ),
+<span class="nc" id="L202">                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing)</span>
+                )
+<span class="nc" id="L204">            }</span>
+<span class="nc" id="L205">        }</span>
+<span class="nc" id="L206">    }</span>
+<span class="nc" id="L207">}</span>
+
+@Composable
+<span class="nc" id="L210">private fun FormularioProductoPreview(estado: FormularioProductoEstado, esEdicion: Boolean) {</span>
+<span class="nc" id="L211">    KaijuAppTheme {</span>
+<span class="nc" id="L212">        PantallaFormularioProducto(</span>
+<span class="nc" id="L213">            estado = estado,</span>
+<span class="nc" id="L214">            esEdicion = esEdicion,</span>
+<span class="nc" id="L215">            guardando = false,</span>
+<span class="nc" id="L216">            categorias = listOf(&quot;Poleras&quot;, &quot;Polerones&quot;),</span>
+<span class="nc" id="L217">            onCodigoChange = {},</span>
+<span class="nc" id="L218">            onNombreChange = {},</span>
+<span class="nc" id="L219">            onDescripcionChange = {},</span>
+<span class="nc" id="L220">            onCategoriaChange = {},</span>
+<span class="nc" id="L221">            onTipoChange = {},</span>
+<span class="nc" id="L222">            onPrecioChange = {},</span>
+<span class="nc" id="L223">            onStockActualChange = {},</span>
+<span class="nc" id="L224">            onStockMinimoChange = {},</span>
+<span class="nc" id="L225">            onDetalleChange = {},</span>
+<span class="nc" id="L226">            onCodigoBarrasChange = {},</span>
+<span class="nc" id="L227">            onEscanearCodigoBarras = {},</span>
+<span class="nc" id="L228">            onGuardar = {},</span>
+<span class="nc" id="L229">            onVolver = {}</span>
+        )
+<span class="nc" id="L231">    }</span>
+<span class="nc" id="L232">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 900)
+@Composable
+<span class="nc" id="L236">private fun PantallaFormularioProductoErroresPreview() {</span>
+<span class="nc" id="L237">    FormularioProductoPreview(</span>
+<span class="nc" id="L238">        estado = FormularioProductoEstado(</span>
+<span class="nc" id="L239">            codigo = &quot;P001&quot;,</span>
+<span class="nc" id="L240">            nombre = &quot;Po&quot;,</span>
+<span class="nc" id="L241">            precio = &quot;0&quot;,</span>
+<span class="nc" id="L242">            stockMinimo = &quot;-1&quot;,</span>
+<span class="nc" id="L243">            errores = FormularioProductoErrores(</span>
+<span class="nc" id="L244">                codigo = &quot;Ya existe un producto con ese código&quot;,</span>
+<span class="nc" id="L245">                nombre = &quot;El nombre debe tener al menos 3 caracteres&quot;,</span>
+<span class="nc" id="L246">                categoria = &quot;La categoría es obligatoria&quot;,</span>
+<span class="nc" id="L247">                precio = &quot;El precio debe ser mayor que cero&quot;,</span>
+<span class="nc" id="L248">                stockMinimo = &quot;El stock mínimo no puede ser negativo&quot;</span>
+            )
+        ),
+<span class="nc" id="L251">        esEdicion = false</span>
+    )
+<span class="nc" id="L253">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 900)
+@Composable
+<span class="nc" id="L257">private fun PantallaFormularioProductoEdicionPreview() {</span>
+<span class="nc" id="L258">    FormularioProductoPreview(</span>
+<span class="nc" id="L259">        estado = FormularioProductoEstado(</span>
+<span class="nc" id="L260">            codigo = &quot;P008&quot;,</span>
+<span class="nc" id="L261">            nombre = &quot;Poleron Kaiju&quot;,</span>
+<span class="nc" id="L262">            descripcion = &quot;Poleron de algodón con estampado&quot;,</span>
+<span class="nc" id="L263">            categoria = &quot;Polerones&quot;,</span>
+<span class="nc" id="L264">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L265">            precio = &quot;17990&quot;,</span>
+<span class="nc" id="L266">            stockActual = &quot;2&quot;,</span>
+<span class="nc" id="L267">            stockMinimo = &quot;5&quot;,</span>
+<span class="nc" id="L268">            detalle = &quot;Talla XL, negra&quot;,</span>
+<span class="nc" id="L269">            codigoBarras = &quot;2000000000084&quot;</span>
+        ),
+<span class="nc" id="L271">        esEdicion = true</span>
+    )
+<span class="nc" id="L273">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

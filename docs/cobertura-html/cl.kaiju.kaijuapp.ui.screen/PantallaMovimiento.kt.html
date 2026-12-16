@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PantallaMovimiento.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.screen</a> &gt; <span class="el_source">PantallaMovimiento.kt</span></div><h1>PantallaMovimiento.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.model.FormularioMovimientoErrores
+import cl.kaiju.kaijuapp.model.FormularioMovimientoEstado
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.MonsterUiState
+import cl.kaiju.kaijuapp.data.model.MonsterDto
+import cl.kaiju.kaijuapp.ui.components.TarjetaMonstruo
+import cl.kaiju.kaijuapp.model.TipoMovimiento
+import cl.kaiju.kaijuapp.database.DatosDePrueba
+import cl.kaiju.kaijuapp.ui.components.CampoFormulario
+import cl.kaiju.kaijuapp.ui.components.SelectorDesplegable
+import cl.kaiju.kaijuapp.ui.components.etiqueta
+import cl.kaiju.kaijuapp.ui.theme.KaijuAppTheme
+
+/**
+ * RF-06, RF-07, RF-08. Los tipos que puede usar el perfil llegan en tiposPermitidos; validar
+ * la cantidad (RN-01) y el motivo (RN-04) y actualizar el stock le toca al InventarioViewModel.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PantallaMovimiento(
+    estado: FormularioMovimientoEstado,
+    productos: List&lt;Producto&gt;,
+    tiposPermitidos: List&lt;TipoMovimiento&gt;,
+    guardando: Boolean,
+    onProductoChange: (String) -&gt; Unit,
+    onEscanear: () -&gt; Unit,
+    onTipoChange: (TipoMovimiento) -&gt; Unit,
+    onCantidadChange: (String) -&gt; Unit,
+    onMotivoChange: (String) -&gt; Unit,
+    onRegistrar: () -&gt; Unit,
+    monstruo: MonsterUiState,
+    onImagenMonstruoFallida: (String, Int) -&gt; Unit,
+    onReintentarMonstruo: () -&gt; Unit,
+    onReintentarImagenMonstruo: () -&gt; Unit,
+<span class="nc" id="L71">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L73">    val errores = estado.errores</span>
+<span class="nc bnc" id="L74" title="All 4 branches missed.">    val productoSeleccionado = productos.find { it.codigo == estado.codigoProducto }</span>
+
+<span class="nc" id="L76">    Scaffold(</span>
+<span class="nc" id="L77">        modifier = modifier,</span>
+<span class="nc" id="L78">        topBar = { TopAppBar(title = { Text(stringResource(R.string.movimiento_titulo)) }) }</span>
+<span class="nc" id="L79">    ) { padding -&gt;</span>
+<span class="nc" id="L80">        Column(</span>
+<span class="nc" id="L81">            modifier = Modifier</span>
+<span class="nc" id="L82">                .fillMaxSize()</span>
+<span class="nc" id="L83">                .padding(padding)</span>
+<span class="nc" id="L84">                .verticalScroll(rememberScrollState())</span>
+<span class="nc" id="L85">                .padding(16.dp),</span>
+<span class="nc" id="L86">            verticalArrangement = Arrangement.spacedBy(4.dp)</span>
+        ) {
+<span class="nc" id="L88">            SelectorDesplegable(</span>
+<span class="nc" id="L89">                opciones = productos,</span>
+<span class="nc" id="L90">                seleccion = productoSeleccionado,</span>
+                // Varios productos comparten nombre, así que se muestra también el código y el detalle
+<span class="nc" id="L92">                textoDe = { listOfNotNull(it.codigo, it.nombre, it.detalle).joinToString(&quot; · &quot;) },</span>
+<span class="nc" id="L93">                onSeleccion = { onProductoChange(it.codigo) },</span>
+<span class="nc" id="L94">                etiqueta = stringResource(R.string.campo_producto),</span>
+<span class="nc" id="L95">                icono = Icons.Filled.ShoppingCart,</span>
+<span class="nc" id="L96">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L97">                error = errores.producto,</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                ayuda = productoSeleccionado?.let { stringResource(R.string.producto_stock, it.stockActual) }</span>
+            )
+            // Alternativa al desplegable: el producto encontrado queda elegido en el selector
+<span class="nc" id="L101">            OutlinedButton(onClick = onEscanear, modifier = Modifier.fillMaxWidth()) {</span>
+<span class="nc" id="L102">                Icon(</span>
+<span class="nc" id="L103">                    painterResource(R.drawable.ic_codigo_barras),</span>
+<span class="nc" id="L104">                    contentDescription = null,</span>
+<span class="nc" id="L105">                    modifier = Modifier.size(ButtonDefaults.IconSize)</span>
+                )
+<span class="nc" id="L107">                Text(</span>
+<span class="nc" id="L108">                    text = stringResource(R.string.escanear_codigo_barras),</span>
+<span class="nc" id="L109">                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing)</span>
+                )
+<span class="nc" id="L111">            }</span>
+
+<span class="nc" id="L113">            Text(</span>
+<span class="nc" id="L114">                text = stringResource(R.string.campo_tipo_movimiento),</span>
+<span class="nc" id="L115">                style = MaterialTheme.typography.labelMedium,</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">                color = if (errores.tipo != null) MaterialTheme.colorScheme.error</span>
+<span class="nc" id="L117">                    else MaterialTheme.colorScheme.onSurfaceVariant,</span>
+<span class="nc" id="L118">                modifier = Modifier.padding(top = 8.dp)</span>
+            )
+<span class="nc" id="L120">            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {</span>
+<span class="nc" id="L121">                tiposPermitidos.forEach { tipo -&gt;</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                    val seleccionado = tipo == estado.tipo</span>
+<span class="nc" id="L123">                    FilterChip(</span>
+<span class="nc" id="L124">                        selected = seleccionado,</span>
+<span class="nc" id="L125">                        onClick = { onTipoChange(tipo) },</span>
+<span class="nc" id="L126">                        label = { Text(tipo.etiqueta()) },</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                        leadingIcon = if (seleccionado) {</span>
+<span class="nc" id="L128">                            {</span>
+<span class="nc" id="L129">                                Icon(</span>
+<span class="nc" id="L130">                                    Icons.Filled.Check,</span>
+<span class="nc" id="L131">                                    contentDescription = null,</span>
+<span class="nc" id="L132">                                    modifier = Modifier.size(FilterChipDefaults.IconSize)</span>
+                                )
+<span class="nc" id="L134">                            }</span>
+<span class="nc" id="L135">                        } else null</span>
+                    )
+<span class="nc" id="L137">                }</span>
+<span class="nc" id="L138">            }</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            if (errores.tipo != null) {</span>
+<span class="nc" id="L140">                Text(</span>
+<span class="nc" id="L141">                    text = errores.tipo,</span>
+<span class="nc" id="L142">                    style = MaterialTheme.typography.bodySmall,</span>
+<span class="nc" id="L143">                    color = MaterialTheme.colorScheme.error,</span>
+<span class="nc" id="L144">                    modifier = Modifier.padding(start = 16.dp)</span>
+                )
+            }
+
+<span class="nc" id="L148">            CampoFormulario(</span>
+<span class="nc" id="L149">                valor = estado.cantidad,</span>
+<span class="nc" id="L150">                onValorChange = onCantidadChange,</span>
+<span class="nc" id="L151">                etiqueta = stringResource(R.string.campo_cantidad),</span>
+<span class="nc" id="L152">                icono = Icons.Filled.Add,</span>
+<span class="nc" id="L153">                error = errores.cantidad,</span>
+<span class="nc" id="L154">                tipoTeclado = KeyboardType.Number</span>
+            )
+<span class="nc" id="L156">            CampoFormulario(</span>
+<span class="nc" id="L157">                valor = estado.motivo,</span>
+<span class="nc" id="L158">                onValorChange = onMotivoChange,</span>
+                // Solo cambia el texto de la etiqueta; la regla RN-04 la revisa el ViewModel
+<span class="nc" id="L160">                etiqueta = stringResource(</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">                    if (estado.tipo == TipoMovimiento.AJUSTE) R.string.campo_motivo_obligatorio</span>
+<span class="nc" id="L162">                    else R.string.campo_motivo_opcional</span>
+                ),
+<span class="nc" id="L164">                icono = Icons.Filled.Edit,</span>
+<span class="nc" id="L165">                error = errores.motivo,</span>
+<span class="nc" id="L166">                lineasMaximas = 3</span>
+            )
+<span class="nc" id="L168">            Button(</span>
+<span class="nc" id="L169">                onClick = onRegistrar,</span>
+                // desactivado mientras se registra asi un doble clic no registra dos veces
+<span class="nc bnc" id="L171" title="All 2 branches missed.">                enabled = !guardando,</span>
+<span class="nc" id="L172">                modifier = Modifier</span>
+<span class="nc" id="L173">                    .fillMaxWidth()</span>
+<span class="nc" id="L174">                    .padding(top = 12.dp)</span>
+<span class="nc" id="L175">            ) {</span>
+<span class="nc" id="L176">                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))</span>
+<span class="nc" id="L177">                Text(</span>
+<span class="nc" id="L178">                    text = stringResource(R.string.movimiento_registrar),</span>
+<span class="nc" id="L179">                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing)</span>
+                )
+<span class="nc" id="L181">            }</span>
+<span class="nc" id="L182">            TarjetaMonstruo(</span>
+<span class="nc" id="L183">                estado = monstruo,</span>
+<span class="nc" id="L184">                onImagenFallida = onImagenMonstruoFallida,</span>
+<span class="nc" id="L185">                onReintentar = onReintentarMonstruo,</span>
+<span class="nc" id="L186">                onReintentarImagen = onReintentarImagenMonstruo,</span>
+<span class="nc" id="L187">                modifier = Modifier.padding(top = 16.dp)</span>
+            )
+<span class="nc" id="L189">        }</span>
+<span class="nc" id="L190">    }</span>
+<span class="nc" id="L191">}</span>
+
+<span class="nc bnc" id="L193" title="All 2 branches missed.">@Composable</span>
+private fun MovimientoPreview(
+    estado: FormularioMovimientoEstado,
+    tiposPermitidos: List&lt;TipoMovimiento&gt;,
+<span class="nc" id="L197">    monstruo: MonsterUiState = MonsterUiState()</span>
+<span class="nc bnc" id="L198" title="All 6 branches missed.">) {</span>
+<span class="nc" id="L199">    KaijuAppTheme {</span>
+<span class="nc" id="L200">        PantallaMovimiento(</span>
+<span class="nc" id="L201">            estado = estado,</span>
+<span class="nc" id="L202">            productos = DatosDePrueba.productos,</span>
+<span class="nc" id="L203">            tiposPermitidos = tiposPermitidos,</span>
+<span class="nc" id="L204">            guardando = false,</span>
+<span class="nc" id="L205">            onProductoChange = {},</span>
+<span class="nc" id="L206">            onEscanear = {},</span>
+<span class="nc" id="L207">            onTipoChange = {},</span>
+<span class="nc" id="L208">            onCantidadChange = {},</span>
+<span class="nc" id="L209">            onMotivoChange = {},</span>
+<span class="nc" id="L210">            onRegistrar = {},</span>
+<span class="nc" id="L211">            monstruo = monstruo,</span>
+<span class="nc" id="L212">            onImagenMonstruoFallida = { _, _ -&gt; },</span>
+<span class="nc" id="L213">            onReintentarMonstruo = {},</span>
+<span class="nc" id="L214">            onReintentarImagenMonstruo = {}</span>
+        )
+<span class="nc" id="L216">    }</span>
+<span class="nc" id="L217">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 960)
+@Composable
+<span class="nc" id="L221">private fun PantallaMovimientoConMonstruoPreview() {</span>
+<span class="nc" id="L222">    MovimientoPreview(</span>
+<span class="nc" id="L223">        estado = FormularioMovimientoEstado(),</span>
+<span class="nc" id="L224">        tiposPermitidos = TipoMovimiento.entries,</span>
+<span class="nc" id="L225">        monstruo = MonsterUiState(</span>
+<span class="nc" id="L226">            monstruo = MonsterDto(1002, &quot;Poring&quot;, 1, &quot;Plant&quot;, &quot;Water 1&quot;, 55, &quot;&quot;),</span>
+<span class="nc" id="L227">            errorImagen = true</span>
+        )
+    )
+<span class="nc" id="L230">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L234">private fun PantallaMovimientoPreview() {</span>
+<span class="nc" id="L235">    MovimientoPreview(</span>
+<span class="nc" id="L236">        estado = FormularioMovimientoEstado(codigoProducto = &quot;P001&quot;, tipo = TipoMovimiento.ENTRADA, cantidad = &quot;10&quot;),</span>
+<span class="nc" id="L237">        tiposPermitidos = TipoMovimiento.entries</span>
+    )
+<span class="nc" id="L239">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+<span class="nc" id="L243">private fun PantallaMovimientoErroresPreview() {</span>
+<span class="nc" id="L244">    MovimientoPreview(</span>
+<span class="nc" id="L245">        estado = FormularioMovimientoEstado(</span>
+<span class="nc" id="L246">            codigoProducto = &quot;P008&quot;,</span>
+<span class="nc" id="L247">            tipo = TipoMovimiento.AJUSTE,</span>
+<span class="nc" id="L248">            cantidad = &quot;5&quot;,</span>
+<span class="nc" id="L249">            errores = FormularioMovimientoErrores(</span>
+<span class="nc" id="L250">                cantidad = &quot;Solo hay 2 unidades disponibles&quot;,</span>
+<span class="nc" id="L251">                motivo = &quot;El ajuste necesita un motivo&quot;</span>
+            )
+        ),
+<span class="nc" id="L254">        tiposPermitidos = TipoMovimiento.entries</span>
+    )
+<span class="nc" id="L256">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

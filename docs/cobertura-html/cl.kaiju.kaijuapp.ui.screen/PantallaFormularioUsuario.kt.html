@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PantallaFormularioUsuario.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.screen</a> &gt; <span class="el_source">PantallaFormularioUsuario.kt</span></div><h1>PantallaFormularioUsuario.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.model.FormularioUsuarioErrores
+import cl.kaiju.kaijuapp.model.FormularioUsuarioEstado
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.ui.components.CampoFormulario
+import cl.kaiju.kaijuapp.ui.components.SelectorDesplegable
+import cl.kaiju.kaijuapp.ui.components.etiqueta
+import cl.kaiju.kaijuapp.ui.theme.KaijuAppTheme
+
+/** Crear o editar un usuario del backend. Validar y guardar le toca al UsuariosViewModel. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantallaFormularioUsuario(
+    estado: FormularioUsuarioEstado,
+    guardando: Boolean,
+    onNombreChange: (String) -&gt; Unit,
+    onCorreoChange: (String) -&gt; Unit,
+    onContrasenaChange: (String) -&gt; Unit,
+    onRolChange: (Rol) -&gt; Unit,
+    onGuardar: () -&gt; Unit,
+    onVolver: () -&gt; Unit,
+<span class="nc" id="L53">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L55">    val errores = estado.errores</span>
+    // etiqueta() es composable; se arman los textos antes de entregarlos al selector
+<span class="nc" id="L57">    val textosRol = Rol.entries.associateWith { it.etiqueta() }</span>
+
+<span class="nc" id="L59">    Scaffold(</span>
+<span class="nc" id="L60">        modifier = modifier,</span>
+<span class="nc" id="L61">        topBar = {</span>
+<span class="nc" id="L62">            TopAppBar(</span>
+<span class="nc" id="L63">                title = {</span>
+<span class="nc" id="L64">                    Text(</span>
+<span class="nc" id="L65">                        stringResource(</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">                            if (estado.esEdicion) R.string.formulario_usuario_editar</span>
+<span class="nc" id="L67">                            else R.string.formulario_usuario_nuevo</span>
+                        )
+                    )
+<span class="nc" id="L70">                },</span>
+<span class="nc" id="L71">                navigationIcon = {</span>
+<span class="nc" id="L72">                    IconButton(onClick = onVolver) {</span>
+<span class="nc" id="L73">                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver))</span>
+<span class="nc" id="L74">                    }</span>
+<span class="nc" id="L75">                }</span>
+            )
+<span class="nc" id="L77">        }</span>
+<span class="nc" id="L78">    ) { padding -&gt;</span>
+<span class="nc" id="L79">        Column(</span>
+<span class="nc" id="L80">            modifier = Modifier</span>
+<span class="nc" id="L81">                .fillMaxSize()</span>
+<span class="nc" id="L82">                .padding(padding)</span>
+<span class="nc" id="L83">                .verticalScroll(rememberScrollState())</span>
+<span class="nc" id="L84">                .padding(16.dp),</span>
+<span class="nc" id="L85">            verticalArrangement = Arrangement.spacedBy(4.dp)</span>
+        ) {
+<span class="nc" id="L87">            CampoFormulario(</span>
+<span class="nc" id="L88">                valor = estado.nombre,</span>
+<span class="nc" id="L89">                onValorChange = onNombreChange,</span>
+<span class="nc" id="L90">                etiqueta = stringResource(R.string.campo_nombre),</span>
+<span class="nc" id="L91">                icono = Icons.Filled.Person,</span>
+<span class="nc" id="L92">                error = errores.nombre</span>
+            )
+<span class="nc" id="L94">            CampoFormulario(</span>
+<span class="nc" id="L95">                valor = estado.correo,</span>
+<span class="nc" id="L96">                onValorChange = onCorreoChange,</span>
+<span class="nc" id="L97">                etiqueta = stringResource(R.string.campo_correo),</span>
+<span class="nc" id="L98">                icono = Icons.Filled.Email,</span>
+<span class="nc" id="L99">                error = errores.correo,</span>
+<span class="nc" id="L100">                tipoTeclado = KeyboardType.Email</span>
+            )
+<span class="nc" id="L102">            CampoFormulario(</span>
+<span class="nc" id="L103">                valor = estado.contrasena,</span>
+<span class="nc" id="L104">                onValorChange = onContrasenaChange,</span>
+<span class="nc" id="L105">                etiqueta = stringResource(R.string.campo_contrasena),</span>
+<span class="nc" id="L106">                icono = Icons.Filled.Lock,</span>
+<span class="nc" id="L107">                error = errores.contrasena,</span>
+<span class="nc" id="L108">                ayuda = stringResource(</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">                    if (estado.esEdicion) R.string.campo_contrasena_ayuda_edicion</span>
+<span class="nc" id="L110">                    else R.string.campo_contrasena_ayuda</span>
+                ),
+<span class="nc" id="L112">                esContrasena = true</span>
+            )
+<span class="nc" id="L114">            SelectorDesplegable(</span>
+<span class="nc" id="L115">                opciones = Rol.entries,</span>
+<span class="nc" id="L116">                seleccion = estado.rol,</span>
+<span class="nc" id="L117">                textoDe = { textosRol.getValue(it) },</span>
+<span class="nc" id="L118">                onSeleccion = onRolChange,</span>
+<span class="nc" id="L119">                etiqueta = stringResource(R.string.campo_rol),</span>
+<span class="nc" id="L120">                icono = Icons.Filled.Star,</span>
+<span class="nc" id="L121">                error = errores.rol</span>
+            )
+<span class="nc" id="L123">            Button(</span>
+<span class="nc" id="L124">                onClick = onGuardar,</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                enabled = !guardando,</span>
+<span class="nc" id="L126">                modifier = Modifier</span>
+<span class="nc" id="L127">                    .fillMaxWidth()</span>
+<span class="nc" id="L128">                    .padding(top = 12.dp)</span>
+<span class="nc" id="L129">            ) {</span>
+<span class="nc" id="L130">                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))</span>
+<span class="nc" id="L131">                Text(</span>
+<span class="nc" id="L132">                    text = stringResource(</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">                        if (estado.esEdicion) R.string.formulario_usuario_guardar</span>
+<span class="nc" id="L134">                        else R.string.formulario_usuario_crear</span>
+                    ),
+<span class="nc" id="L136">                    modifier = Modifier.padding(start = 8.dp)</span>
+                )
+<span class="nc" id="L138">            }</span>
+<span class="nc" id="L139">        }</span>
+<span class="nc" id="L140">    }</span>
+<span class="nc" id="L141">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L145">private fun PantallaFormularioUsuarioPreview() {</span>
+<span class="nc" id="L146">    KaijuAppTheme {</span>
+<span class="nc" id="L147">        PantallaFormularioUsuario(</span>
+<span class="nc" id="L148">            estado = FormularioUsuarioEstado(</span>
+<span class="nc" id="L149">                nombre = &quot;Vendedor Nuevo&quot;, correo = &quot;nuevo@&quot;, rol = Rol.VENDEDOR,</span>
+<span class="nc" id="L150">                errores = FormularioUsuarioErrores(correo = &quot;Ingresa un correo válido&quot;)</span>
+            ),
+<span class="nc" id="L152">            guardando = false,</span>
+<span class="nc" id="L153">            onNombreChange = {}, onCorreoChange = {}, onContrasenaChange = {}, onRolChange = {},</span>
+<span class="nc" id="L154">            onGuardar = {}, onVolver = {}</span>
+        )
+<span class="nc" id="L156">    }</span>
+<span class="nc" id="L157">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>
