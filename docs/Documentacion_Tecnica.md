@@ -351,9 +351,9 @@ Para el despliegue en la nube: `npm run lambda:subir:linux` (o `npm run lambda:s
 
 1. Clonar https://github.com/pepestack/KaijuApp y abrirlo en Android Studio. Esperar a que Gradle sincronice.
 2. Configurar la URL del backend en `local.properties` (este archivo no se sube al repositorio):
-   - Backend desplegado: `kaiju.api.url=https://<url-id>.lambda-url.<region>.on.aws/`
-   - Backend local en un teléfono físico: `kaiju.api.url=http://<IP-del-computador>:3000/`
-   - Emulador con el backend local: no hace falta configurar nada (por defecto usa `http://10.0.2.2:3000/`)
+    - Backend desplegado: `kaiju.api.url=https://<url-id>.lambda-url.<region>.on.aws/`
+    - Backend local en un teléfono físico: ejecutar `adb reverse tcp:3000 tcp:3000` y usar `kaiju.api.url=http://localhost:3000/` (la app bloquea HTTP sin cifrar hacia otras direcciones)
+    - Emulador con el backend local: no hace falta configurar nada (por defecto usa `http://10.0.2.2:3000/`)
 3. Ejecutar el módulo `app` e iniciar sesión con una cuenta de demostración.
 
 La URL queda fija en la app al compilarla. Si se cambia, hay que volver a compilar e instalar.
