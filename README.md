@@ -108,9 +108,9 @@ Seguir las instrucciones del README de [Sonido-Vivo-Backend](https://github.com/
      ```properties
      kaiju.api.url=https://<url-id>.lambda-url.<region>.on.aws/
      ```
-   - **Backend local en un teléfono físico**: la IP del computador donde corre el backend, en la misma red Wi-Fi:
+   - **Backend local en un teléfono físico**: con el teléfono conectado por adb, ejecutar `adb reverse tcp:3000 tcp:3000` (repetirlo si se desconecta) y usar `localhost`. La IP del computador no sirve, porque la app bloquea HTTP sin cifrar hacia otras direcciones:
      ```properties
-     kaiju.api.url=http://192.168.X.X:3000/
+     kaiju.api.url=http://localhost:3000/
      ```
    - **Backend local en el emulador**: no hay que configurar nada, la app busca el backend en `http://10.0.2.2:3000/`.
 
