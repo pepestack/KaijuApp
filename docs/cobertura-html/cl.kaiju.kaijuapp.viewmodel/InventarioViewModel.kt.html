@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InventarioViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.viewmodel</a> &gt; <span class="el_source">InventarioViewModel.kt</span></div><h1>InventarioViewModel.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.viewModelScope
+import cl.kaiju.kaijuapp.model.CatalogoEstado
+import cl.kaiju.kaijuapp.model.CodigoBarras
+import cl.kaiju.kaijuapp.model.EventoUi
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.FormularioProductoEstado
+import cl.kaiju.kaijuapp.model.FormularioProductoErrores
+import cl.kaiju.kaijuapp.model.FormularioMovimientoEstado
+import cl.kaiju.kaijuapp.model.FormularioMovimientoErrores
+import cl.kaiju.kaijuapp.model.Movimiento
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.model.TipoMovimiento
+import cl.kaiju.kaijuapp.model.Usuario
+import cl.kaiju.kaijuapp.notificaciones.AvisoStock
+import cl.kaiju.kaijuapp.repository.InventarioRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+// avisoStock por defecto no hace nada asi las pruebas no necesitan notificaciones.
+<span class="fc" id="L33">class InventarioViewModel(</span>
+<span class="fc" id="L34">    private val repository: InventarioRepository,</span>
+<span class="fc" id="L35">    private val avisoStock: AvisoStock = AvisoStock {}</span>
+<span class="fc" id="L36">) : ViewModel() {</span>
+<span class="pc" id="L37">    val productos = repository.productos.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())</span>
+<span class="pc" id="L38">    val usuarios = repository.usuarios.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())</span>
+    // La vista lo usa para desactivar los botones mientras SQLite escribe.
+<span class="fc" id="L40">    private val _guardando = MutableStateFlow(false)</span>
+<span class="fc" id="L41">    val guardando = _guardando.asStateFlow()</span>
+
+    // Lo que la vista debe hacer una sola vez tras una operación exitosa (navegar o avisar).
+<span class="fc" id="L44">    private val _evento = MutableStateFlow&lt;EventoUi?&gt;(null)</span>
+<span class="fc" id="L45">    val evento = _evento.asStateFlow()</span>
+
+    fun consumirEvento() {
+<span class="fc" id="L48">        _evento.value = null</span>
+<span class="fc" id="L49">    }</span>
+
+    fun errorMostrado() {
+<span class="fc" id="L52">        _errorOperacion.value = null</span>
+<span class="fc" id="L53">    }</span>
+
+    // No se confirma ni se limpia el formulario hasta que SQLite termine de guardar.
+<span class="fc" id="L56">    private suspend fun ejecutarGuardado(operacion: suspend () -&gt; Boolean): Boolean {</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (_guardando.value) return false</span>
+<span class="fc" id="L58">        _guardando.value = true</span>
+<span class="fc" id="L59">        try {</span>
+<span class="fc" id="L60">            return operacion()</span>
+<span class="nc" id="L61">        } catch (cancelacion: CancellationException) {</span>
+<span class="nc" id="L62">            throw cancelacion</span>
+<span class="fc" id="L63">        } catch (error: Exception) {</span>
+<span class="fc" id="L64">            _errorOperacion.value = &quot;No se pudo guardar. Revisa los datos e intenta nuevamente.&quot;</span>
+<span class="fc" id="L65">            return false</span>
+        } finally {
+<span class="fc" id="L67">            _guardando.value = false</span>
+        }
+    }
+
+<span class="fc" id="L71">    private val busqueda = MutableStateFlow(&quot;&quot;)</span>
+<span class="fc" id="L72">    private val categoriaSeleccionada = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L73">    private val _estadoFormularioProducto = MutableStateFlow(FormularioProductoEstado())</span>
+<span class="fc" id="L74">    val estadoFormularioProducto = _estadoFormularioProducto.asStateFlow()</span>
+<span class="fc" id="L75">    private val _estadoFormularioMovimiento = MutableStateFlow(FormularioMovimientoEstado())</span>
+<span class="fc" id="L76">    val estadoFormularioMovimiento = _estadoFormularioMovimiento.asStateFlow()</span>
+<span class="fc" id="L77">    private val _esEdicion = MutableStateFlow(false)</span>
+<span class="fc" id="L78">    val esEdicion = _esEdicion.asStateFlow()</span>
+    private var codigoEnEdicion: String? = null
+<span class="fc" id="L80">    private val _errorOperacion = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L81">    val errorOperacion = _errorOperacion.asStateFlow()</span>
+
+    fun prepararNuevoProducto() {
+<span class="fc" id="L84">        codigoEnEdicion = null</span>
+<span class="fc" id="L85">        _esEdicion.value = false</span>
+<span class="fc" id="L86">        _estadoFormularioProducto.value = FormularioProductoEstado(stockActual = &quot;0&quot;)</span>
+<span class="fc" id="L87">        _errorOperacion.value = null</span>
+<span class="fc" id="L88">    }</span>
+
+    // Las operaciones corren en viewModelScope: girar o salir de la pantalla no las corta a medias.
+    fun prepararEdicionProducto(codigo: String) {
+<span class="fc" id="L92">        viewModelScope.launch {</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">            if (cargarEdicion(codigo)) _evento.value = EventoUi.EdicionLista(codigo)</span>
+<span class="fc" id="L94">        }</span>
+<span class="fc" id="L95">    }</span>
+
+<span class="fc" id="L97">    private suspend fun cargarEdicion(codigo: String): Boolean {</span>
+<span class="fc" id="L98">        val producto = repository.buscarProducto(codigo)</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (producto == null) {</span>
+<span class="fc" id="L100">            _errorOperacion.value = &quot;El producto ya no existe&quot;</span>
+<span class="fc" id="L101">            return false</span>
+        }
+<span class="fc" id="L103">        codigoEnEdicion = codigo</span>
+<span class="fc" id="L104">        _esEdicion.value = true</span>
+<span class="fc" id="L105">        _estadoFormularioProducto.value = FormularioProductoEstado(</span>
+<span class="fc" id="L106">            codigo = producto.codigo, nombre = producto.nombre, descripcion = producto.descripcion,</span>
+<span class="fc" id="L107">            categoria = producto.categoria, tipo = producto.tipo, precio = producto.precio.toString(),</span>
+<span class="fc" id="L108">            stockActual = producto.stockActual.toString(), stockMinimo = producto.stockMinimo.toString(),</span>
+<span class="pc bpc" id="L109" title="2 of 4 branches missed.">            detalle = producto.detalle.orEmpty(), codigoBarras = producto.codigoBarras.orEmpty()</span>
+        )
+<span class="fc" id="L111">        _errorOperacion.value = null</span>
+<span class="fc" id="L112">        return true</span>
+    }
+
+    // copy conserva los otros campos; los errores se recalculan al intentar guardar.
+    fun actualizarCodigo(valor: String) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (!_esEdicion.value) _estadoFormularioProducto.update { it.copy(codigo = valor) }</span>
+<span class="fc" id="L118">    }</span>
+<span class="fc" id="L119">    fun actualizarNombre(valor: String) = _estadoFormularioProducto.update { it.copy(nombre = valor) }</span>
+<span class="fc" id="L120">    fun actualizarDescripcion(valor: String) = _estadoFormularioProducto.update { it.copy(descripcion = valor) }</span>
+<span class="fc" id="L121">    fun actualizarCategoria(valor: String) = _estadoFormularioProducto.update { it.copy(categoria = valor) }</span>
+<span class="fc" id="L122">    fun actualizarTipo(valor: String) = _estadoFormularioProducto.update { it.copy(tipo = valor) }</span>
+<span class="fc" id="L123">    fun actualizarPrecio(valor: String) = _estadoFormularioProducto.update { it.copy(precio = valor) }</span>
+    fun actualizarStockActual(valor: String) {
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (!_esEdicion.value) _estadoFormularioProducto.update { it.copy(stockActual = valor) }</span>
+<span class="fc" id="L126">    }</span>
+<span class="fc" id="L127">    fun actualizarStockMinimo(valor: String) = _estadoFormularioProducto.update { it.copy(stockMinimo = valor) }</span>
+<span class="fc" id="L128">    fun actualizarDetalle(valor: String) = _estadoFormularioProducto.update { it.copy(detalle = valor) }</span>
+<span class="fc" id="L129">    fun actualizarCodigoBarras(valor: String) = _estadoFormularioProducto.update { it.copy(codigoBarras = valor) }</span>
+
+    // El escáner no siempre está disponible (sin Play services o sin internet la primera vez).
+    fun escaneoFallido() {
+<span class="fc" id="L133">        _errorOperacion.value = &quot;No se pudo abrir el escáner&quot;</span>
+<span class="fc" id="L134">    }</span>
+
+<span class="fc" id="L136">    suspend fun validarFormularioProducto(</span>
+<span class="fc" id="L137">        estado: FormularioProductoEstado = _estadoFormularioProducto.value</span>
+    ): Boolean {
+<span class="fc" id="L139">        val codigo = estado.codigo.trim()</span>
+<span class="fc" id="L140">        val errores = FormularioProductoErrores(</span>
+<span class="fc" id="L141">            codigo = when {</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                codigo.isBlank() -&gt; &quot;El código es obligatorio&quot;</span>
+<span class="fc bfc" id="L143" title="All 4 branches covered.">                codigo != codigoEnEdicion &amp;&amp; repository.buscarProducto(codigo) != null -&gt; &quot;El código ya existe&quot;</span>
+<span class="fc" id="L144">                else -&gt; null</span>
+            },
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            nombre = if (estado.nombre.trim().length &lt; 3) &quot;El nombre debe tener al menos 3 caracteres&quot; else null,</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">            categoria = if (estado.categoria.isBlank()) &quot;La categoría es obligatoria&quot; else null,</span>
+<span class="fc bfc" id="L148" title="All 4 branches covered.">            precio = if ((estado.precio.trim().toIntOrNull() ?: 0) &lt;= 0) &quot;El precio debe ser un entero mayor que cero&quot; else null,</span>
+<span class="fc" id="L149">            stockMinimo = validarStock(estado.stockMinimo),</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">            stockActual = if (_esEdicion.value) null else validarStock(estado.stockActual),</span>
+<span class="fc" id="L151">            codigoBarras = validarCodigoBarras(estado.codigoBarras)</span>
+        )
+<span class="fc" id="L153">        _estadoFormularioProducto.update { it.copy(errores = errores) }</span>
+<span class="fc" id="L154">        return errores == FormularioProductoErrores()</span>
+    }
+
+    // Es opcional; si se escribe debe ser válido y no pertenecer a otro producto.
+<span class="fc" id="L158">    private suspend fun validarCodigoBarras(valor: String): String? {</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (valor.isBlank()) return null</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        val normalizado = CodigoBarras.normalizar(valor) ?: return &quot;Código de barras inválido (UPC-A o EAN-13)&quot;</span>
+<span class="fc" id="L161">        val dueno = repository.buscarPorCodigoBarras(normalizado)</span>
+<span class="fc bfc" id="L162" title="All 4 branches covered.">        return if (dueno != null &amp;&amp; dueno.codigo != codigoEnEdicion) &quot;Ese código de barras ya es del producto ${dueno.codigo}&quot; else null</span>
+    }
+
+    private fun validarStock(valor: String): String? {
+<span class="fc" id="L166">        val numero = valor.trim().toIntOrNull()</span>
+<span class="fc bfc" id="L167" title="All 4 branches covered.">        return if (numero == null || numero &lt; 0) &quot;Debe ser un entero mayor o igual a cero&quot; else null</span>
+    }
+
+    fun guardarProducto(usuario: Usuario?) {
+<span class="fc" id="L171">        viewModelScope.launch {</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            if (guardarProductoAhora(usuario)) _evento.value = EventoUi.ProductoGuardado</span>
+<span class="fc" id="L173">        }</span>
+<span class="fc" id="L174">    }</span>
+
+<span class="fc" id="L176">    private suspend fun guardarProductoAhora(usuario: Usuario?): Boolean = ejecutarGuardado {</span>
+<span class="fc" id="L177">        val estado = _estadoFormularioProducto.value</span>
+<span class="fc" id="L178">        _errorOperacion.value = null</span>
+<span class="pc bpc" id="L179" title="1 of 6 branches missed.">        if (!usuarioValido(usuario) || usuario?.rol != Rol.ADMINISTRADOR) {</span>
+<span class="fc" id="L180">            _errorOperacion.value = &quot;Solo un administrador activo puede guardar productos&quot;</span>
+<span class="fc" id="L181">            return@ejecutarGuardado false</span>
+        }
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (!validarFormularioProducto(estado)) return@ejecutarGuardado false</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        val anterior = codigoEnEdicion?.let { repository.buscarProducto(it) }</span>
+<span class="fc bfc" id="L185" title="All 4 branches covered.">        if (_esEdicion.value &amp;&amp; anterior == null) {</span>
+<span class="fc" id="L186">            _errorOperacion.value = &quot;El producto ya no existe&quot;</span>
+<span class="fc" id="L187">            return@ejecutarGuardado false</span>
+        }
+        // Se pueden crear categorías nuevas, pero &quot;poleras&quot; se guarda como la &quot;Poleras&quot; que ya existe.
+<span class="fc" id="L190">        val categoriaEscrita = estado.categoria.trim()</span>
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">        val categoria = repository.obtenerCategorias()</span>
+<span class="pc" id="L192">            .firstOrNull { it.equals(categoriaEscrita, ignoreCase = true) } ?: categoriaEscrita</span>
+<span class="fc" id="L193">        val producto = Producto(</span>
+<span class="fc bfc" id="L194" title="All 4 branches covered.">            codigo = anterior?.codigo ?: estado.codigo.trim(), nombre = estado.nombre.trim(),</span>
+<span class="fc" id="L195">            descripcion = estado.descripcion.trim(), categoria = categoria,</span>
+<span class="fc" id="L196">            tipo = estado.tipo.trim(), precio = estado.precio.trim().toInt(),</span>
+            // RN-05: editar datos no altera el stock, aunque haya cambiado durante la edición.
+<span class="fc bfc" id="L198" title="All 2 branches covered.">            stockActual = anterior?.stockActual ?: estado.stockActual.trim().toInt(),</span>
+<span class="pc bpc" id="L199" title="1 of 2 branches missed.">            stockMinimo = estado.stockMinimo.trim().toInt(), detalle = estado.detalle.trim().ifBlank { null },</span>
+<span class="fc" id="L200">            codigoBarras = CodigoBarras.normalizar(estado.codigoBarras)</span>
+        )
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (anterior != null) {</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">            if (!repository.actualizarProducto(producto)) {</span>
+<span class="fc" id="L204">                _errorOperacion.value = &quot;El producto ya no existe&quot;</span>
+<span class="fc" id="L205">                return@ejecutarGuardado false</span>
+            }
+        } else {
+<span class="fc" id="L208">            repository.agregarProducto(producto, usuario!!.id)</span>
+        }
+<span class="fc" id="L210">        prepararNuevoProducto()</span>
+<span class="fc" id="L211">        true</span>
+<span class="fc" id="L212">    }</span>
+
+    // La pantalla de detalle pide el historial al ViewModel, nunca al repository.
+<span class="fc" id="L215">    fun historialDe(codigo: String): Flow&lt;List&lt;Movimiento&gt;&gt; = repository.historialDe(codigo)</span>
+
+    fun limpiarFormularioMovimiento() {
+<span class="fc" id="L218">        _estadoFormularioMovimiento.value = FormularioMovimientoEstado()</span>
+<span class="fc" id="L219">        _errorOperacion.value = null</span>
+<span class="fc" id="L220">    }</span>
+<span class="fc" id="L221">    fun actualizarProductoMovimiento(valor: String) = _estadoFormularioMovimiento.update { it.copy(codigoProducto = valor) }</span>
+    // Escanear elige el producto igual que el desplegable; si no existe se avisa en ese campo.
+    fun seleccionarProductoPorCodigoBarras(valor: String) {
+<span class="fc" id="L224">        viewModelScope.launch {</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">            val producto = CodigoBarras.normalizar(valor)?.let { repository.buscarPorCodigoBarras(it) }</span>
+<span class="fc" id="L226">            _estadoFormularioMovimiento.update {</span>
+<span class="fc bfc" id="L227" title="All 2 branches covered.">                if (producto != null) it.copy(codigoProducto = producto.codigo, errores = it.errores.copy(producto = null))</span>
+<span class="fc" id="L228">                else it.copy(errores = it.errores.copy(producto = &quot;No hay un producto con el código de barras $valor&quot;))</span>
+            }
+<span class="fc" id="L230">        }</span>
+<span class="fc" id="L231">    }</span>
+<span class="fc" id="L232">    fun actualizarTipoMovimiento(valor: TipoMovimiento) = _estadoFormularioMovimiento.update { it.copy(tipo = valor) }</span>
+<span class="fc" id="L233">    fun actualizarCantidad(valor: String) = _estadoFormularioMovimiento.update { it.copy(cantidad = valor) }</span>
+<span class="fc" id="L234">    fun actualizarMotivo(valor: String) = _estadoFormularioMovimiento.update { it.copy(motivo = valor) }</span>
+
+<span class="fc bfc" id="L236" title="All 3 branches covered.">    fun tiposPermitidos(rol: Rol?): List&lt;TipoMovimiento&gt; = when (rol) {</span>
+<span class="fc" id="L237">        Rol.ADMINISTRADOR, Rol.ENCARGADO_INVENTARIO -&gt; TipoMovimiento.entries</span>
+<span class="fc" id="L238">        Rol.VENDEDOR -&gt; listOf(TipoMovimiento.SALIDA_VENTA)</span>
+<span class="fc" id="L239">        null -&gt; emptyList()</span>
+<span class="fc" id="L240">    }</span>
+
+    // El login copia al usuario del backend en Room. Se compara id y rol, no el nombre, para que
+    // si el administrador edita su propio nombre la sesión abierta siga sirviendo.
+    private suspend fun usuarioValido(usuario: Usuario?): Boolean =
+<span class="pc bpc" id="L245" title="2 of 6 branches missed.">        usuario != null &amp;&amp; repository.buscarUsuario(usuario.id)?.rol == usuario.rol</span>
+
+    suspend fun validarFormularioMovimiento(usuario: Usuario?): Boolean {
+<span class="fc" id="L248">        val estado = _estadoFormularioMovimiento.value</span>
+<span class="fc" id="L249">        return validarMovimiento(usuario, estado, repository.buscarProducto(estado.codigoProducto))</span>
+    }
+
+    private fun validarMovimiento(
+        usuario: Usuario?, estado: FormularioMovimientoEstado, producto: Producto?
+    ): Boolean {
+<span class="fc" id="L255">        val cantidad = estado.cantidad.trim().toIntOrNull()</span>
+<span class="fc bfc" id="L256" title="All 4 branches covered.">        val salida = estado.tipo == TipoMovimiento.SALIDA_VENTA || estado.tipo == TipoMovimiento.SALIDA_CONSUMO</span>
+<span class="fc" id="L257">        val errores = FormularioMovimientoErrores(</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">            producto = if (producto == null) &quot;Elige un producto existente&quot; else null,</span>
+<span class="fc" id="L259">            tipo = when {</span>
+<span class="fc bfc" id="L260" title="All 2 branches covered.">                estado.tipo == null -&gt; &quot;Elige un tipo de movimiento&quot;</span>
+<span class="fc bfc" id="L261" title="All 4 branches covered.">                estado.tipo !in tiposPermitidos(usuario?.rol) -&gt; &quot;Tu perfil no permite este movimiento&quot;</span>
+<span class="fc" id="L262">                else -&gt; null</span>
+            },
+<span class="fc" id="L264">            cantidad = when {</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">                cantidad == null -&gt; &quot;La cantidad debe ser un número entero&quot;</span>
+                // El ajuste fija el stock contado, así que 0 es válido (todo perdido o dañado).
+<span class="pc bpc" id="L267" title="1 of 6 branches missed.">                cantidad &lt; 0 || (cantidad == 0 &amp;&amp; estado.tipo != TipoMovimiento.AJUSTE) -&gt; &quot;La cantidad debe ser mayor que cero&quot;</span>
+<span class="pc bpc" id="L268" title="1 of 6 branches missed.">                salida &amp;&amp; producto != null &amp;&amp; cantidad &gt; producto.stockActual -&gt; &quot;La salida supera el stock disponible&quot;</span>
+<span class="pc bpc" id="L269" title="1 of 6 branches missed.">                estado.tipo == TipoMovimiento.ENTRADA &amp;&amp; producto != null &amp;&amp; cantidad.toLong() + producto.stockActual &gt; Int.MAX_VALUE -&gt; &quot;La entrada supera el stock máximo admitido&quot;</span>
+<span class="fc" id="L270">                else -&gt; null</span>
+            },
+<span class="fc bfc" id="L272" title="All 4 branches covered.">            motivo = if (estado.tipo == TipoMovimiento.AJUSTE &amp;&amp; estado.motivo.isBlank()) &quot;El ajuste exige un motivo&quot; else null</span>
+        )
+<span class="fc" id="L274">        _estadoFormularioMovimiento.update { it.copy(errores = errores) }</span>
+<span class="fc" id="L275">        return errores == FormularioMovimientoErrores()</span>
+    }
+
+    fun registrarMovimiento(usuario: Usuario?) {
+<span class="fc" id="L279">        viewModelScope.launch {</span>
+<span class="fc" id="L280">            registrarMovimientoAhora(usuario)</span>
+<span class="fc" id="L281">        }</span>
+<span class="fc" id="L282">    }</span>
+
+<span class="fc" id="L284">    private suspend fun registrarMovimientoAhora(usuario: Usuario?): Boolean = ejecutarGuardado {</span>
+<span class="fc" id="L285">        val estado = _estadoFormularioMovimiento.value</span>
+<span class="fc" id="L286">        _errorOperacion.value = null</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">        if (!usuarioValido(usuario)) {</span>
+<span class="fc" id="L288">            _errorOperacion.value = &quot;Inicia sesión con un usuario válido&quot;</span>
+<span class="fc" id="L289">            return@ejecutarGuardado false</span>
+        }
+<span class="fc" id="L291">        val producto = repository.buscarProducto(estado.codigoProducto)</span>
+<span class="fc bfc" id="L292" title="All 2 branches covered.">        if (!validarMovimiento(usuario, estado, producto)) return@ejecutarGuardado false</span>
+<span class="pc bpc" id="L293" title="1 of 2 branches missed.">        checkNotNull(producto)</span>
+<span class="fc" id="L294">        val cantidad = estado.cantidad.trim().toInt()</span>
+<span class="fc" id="L295">        val tipo = estado.tipo!!</span>
+<span class="fc bfc" id="L296" title="All 3 branches covered.">        val nuevoStock = when (tipo) {</span>
+<span class="fc" id="L297">            TipoMovimiento.ENTRADA -&gt; producto.stockActual + cantidad</span>
+<span class="fc" id="L298">            TipoMovimiento.SALIDA_VENTA, TipoMovimiento.SALIDA_CONSUMO -&gt; producto.stockActual - cantidad</span>
+<span class="fc" id="L299">            TipoMovimiento.AJUSTE -&gt; cantidad</span>
+        }
+<span class="fc bfc" id="L301" title="All 2 branches covered.">        if (!repository.registrarMovimiento(producto.codigo, tipo, cantidad,</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">                estado.motivo.trim().ifBlank { null }, usuario!!.id, producto.stockActual, nuevoStock)) {</span>
+<span class="fc" id="L303">            _errorOperacion.value = &quot;El stock cambió. Revisa la cantidad e intenta nuevamente.&quot;</span>
+<span class="fc" id="L304">            return@ejecutarGuardado false</span>
+        }
+        // Solo se avisa al entrar en alerta; si ya estaba bajo el mínimo no se repite la notificación.
+<span class="fc" id="L307">        val actualizado = producto.copy(stockActual = nuevoStock)</span>
+<span class="fc bfc" id="L308" title="All 4 branches covered.">        val entroEnAlerta = !producto.enAlerta &amp;&amp; actualizado.enAlerta</span>
+<span class="fc bfc" id="L309" title="All 2 branches covered.">        if (entroEnAlerta) avisoStock.stockBajo(actualizado)</span>
+<span class="fc" id="L310">        limpiarFormularioMovimiento()</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        _evento.value = EventoUi.MovimientoRegistrado(tipo, cantidad, entroEnAlerta)</span>
+<span class="fc" id="L312">        true</span>
+<span class="fc" id="L313">    }</span>
+
+<span class="fc" id="L315">    val estadoCatalogo: StateFlow&lt;CatalogoEstado&gt; = combine(</span>
+<span class="fc" id="L316">        repository.productos, busqueda, categoriaSeleccionada</span>
+    ) { productos, texto, categoria -&gt;
+<span class="fc" id="L318">        crearEstado(productos, texto, categoria)</span>
+<span class="fc" id="L319">    }.stateIn(</span>
+<span class="fc" id="L320">        scope = viewModelScope,</span>
+<span class="fc" id="L321">        started = SharingStarted.WhileSubscribed(5_000),</span>
+<span class="fc" id="L322">        initialValue = CatalogoEstado()</span>
+    )
+
+    fun actualizarBusqueda(valor: String) {
+<span class="fc" id="L326">        busqueda.value = valor</span>
+<span class="fc" id="L327">    }</span>
+
+    fun seleccionarCategoria(categoria: String?) {
+<span class="fc" id="L330">        categoriaSeleccionada.value = categoria</span>
+<span class="fc" id="L331">    }</span>
+
+    fun limpiarFiltros() {
+<span class="fc" id="L334">        busqueda.value = &quot;&quot;</span>
+<span class="fc" id="L335">        categoriaSeleccionada.value = null</span>
+<span class="fc" id="L336">    }</span>
+
+    private fun crearEstado(
+        productos: List&lt;Producto&gt;, texto: String, categoria: String?
+    ): CatalogoEstado {
+<span class="fc" id="L341">        val consulta = texto.trim()</span>
+<span class="fc" id="L342">        return CatalogoEstado(</span>
+<span class="fc" id="L343">            productos = productos.filter { producto -&gt;</span>
+<span class="fc bfc" id="L344" title="All 4 branches covered.">                (categoria == null || producto.categoria == categoria) &amp;&amp;</span>
+<span class="fc bfc" id="L345" title="All 4 branches covered.">                    (consulta.isEmpty() ||</span>
+<span class="fc bfc" id="L346" title="All 2 branches covered.">                        producto.nombre.contains(consulta, ignoreCase = true) ||</span>
+<span class="fc bfc" id="L347" title="All 2 branches covered.">                        producto.codigo.contains(consulta, ignoreCase = true))</span>
+            },
+<span class="fc" id="L349">            busqueda = texto,</span>
+<span class="fc" id="L350">            categoriaSeleccionada = categoria,</span>
+<span class="pc bpc" id="L351" title="1 of 2 branches missed.">            categorias = productos.map { it.categoria }.filter { it.isNotBlank() }</span>
+<span class="fc" id="L352">                .distinct().sorted(),</span>
+            // Las alertas abarcan todo el inventario, independiente del filtro del catálogo.
+<span class="fc" id="L354">            productosEnAlerta = productos.filter { it.enAlerta }</span>
+        )
+    }
+
+    companion object {
+<span class="nc" id="L359">        fun factory(repository: InventarioRepository, avisoStock: AvisoStock) = viewModelFactory {</span>
+<span class="nc" id="L360">            initializer { InventarioViewModel(repository, avisoStock) }</span>
+<span class="nc" id="L361">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

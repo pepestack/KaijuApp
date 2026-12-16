@@ -1,0 +1,500 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppNavHost.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.navigation</a> &gt; <span class="el_source">AppNavHost.kt</span></div><h1>AppNavHost.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.navigation
+
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import cl.kaiju.kaijuapp.model.TipoMovimiento
+import cl.kaiju.kaijuapp.viewmodel.MonsterViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.model.EventoUi
+import cl.kaiju.kaijuapp.model.EventoUsuarios
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.ui.components.AvisoNotificaciones
+import cl.kaiju.kaijuapp.ui.components.IconoAlertas
+import cl.kaiju.kaijuapp.ui.components.ResultadoMovimientoAnimado
+import cl.kaiju.kaijuapp.ui.components.rememberEscanerCodigoBarras
+import cl.kaiju.kaijuapp.ui.screen.PantallaAlertas
+import cl.kaiju.kaijuapp.ui.screen.PantallaCatalogo
+import cl.kaiju.kaijuapp.ui.screen.PantallaDetalleProducto
+import cl.kaiju.kaijuapp.ui.screen.PantallaFormularioProducto
+import cl.kaiju.kaijuapp.ui.screen.PantallaFormularioUsuario
+import cl.kaiju.kaijuapp.ui.screen.PantallaInicio
+import cl.kaiju.kaijuapp.ui.screen.PantallaLogin
+import cl.kaiju.kaijuapp.ui.screen.PantallaMovimiento
+import cl.kaiju.kaijuapp.ui.screen.PantallaUsuarios
+import cl.kaiju.kaijuapp.viewmodel.InventarioViewModel
+import cl.kaiju.kaijuapp.viewmodel.SesionViewModel
+import cl.kaiju.kaijuapp.viewmodel.UsuariosViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+// una pestana de la barra inferior con su ruta su texto y su icono
+<span class="nc" id="L67">private data class ItemBarra(val ruta: Rutas, val etiqueta: Int, val icono: ImageVector)</span>
+
+// las pantallas no saben nada de viewmodels reciben datos por parametro y avisan eventos con lambdas
+@Composable
+fun AppNavHost(
+    inventarioFactory: ViewModelProvider.Factory,
+    monsterFactory: ViewModelProvider.Factory,
+    sesionFactory: ViewModelProvider.Factory,
+    usuariosFactory: ViewModelProvider.Factory
+<span class="nc" id="L76">) {</span>
+    // control remoto de la navegacion sabe en que pantalla estas y te mueve entre ellas
+<span class="nc" id="L78">    val navController = rememberNavController()</span>
+
+    // los viewmodels se crean una sola vez aqui y se pasan a cada pantalla (regla de la g09)
+    // si cada pantalla creara el suyo no verian los mismos datos
+    // viewModel() busca uno que ya exista (sobrevive al girar) y solo lo crea si no hay
+    // inventarioViewModel necesita la factory porque recibe el repository en su constructor
+    // la factory llega desde MainActivity asi el navhost (la vista) nunca toca el repository
+<span class="nc" id="L85">    val monsterViewModel: MonsterViewModel = viewModel(factory = monsterFactory)</span>
+<span class="nc" id="L86">    val monstruo by monsterViewModel.estado.collectAsStateWithLifecycle()</span>
+    // sesion y usuarios hablan con el backend por eso tambien reciben su factory con el repository
+<span class="nc" id="L88">    val sesionViewModel: SesionViewModel = viewModel(factory = sesionFactory)</span>
+<span class="nc" id="L89">    val usuariosViewModel: UsuariosViewModel = viewModel(factory = usuariosFactory)</span>
+<span class="nc" id="L90">    val inventarioViewModel: InventarioViewModel =</span>
+<span class="nc" id="L91">        viewModel(factory = inventarioFactory)</span>
+
+    // collectAsStateWithLifecycle convierte el stateflow en estado que compose observa cuando cambia la pantalla se redibuja
+    // y deja de observar mientras la app esta en segundo plano (guia 12)
+    // by permite usar sesion.algo directo sin escribir .value
+<span class="nc" id="L96">    val sesion by sesionViewModel.estado.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L97">    val catalogo by inventarioViewModel.estadoCatalogo.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L98">    val productos by inventarioViewModel.productos.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L99">    val usuarios by inventarioViewModel.usuarios.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L100">    val formularioProducto by inventarioViewModel.estadoFormularioProducto.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L101">    val esEdicion by inventarioViewModel.esEdicion.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L102">    val formularioMovimiento by inventarioViewModel.estadoFormularioMovimiento.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L103">    val errorOperacion by inventarioViewModel.errorOperacion.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L104">    val guardando by inventarioViewModel.guardando.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L105">    val evento by inventarioViewModel.evento.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L106">    val listaUsuarios by usuariosViewModel.lista.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L107">    val formularioUsuario by usuariosViewModel.formulario.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L108">    val guardandoUsuario by usuariosViewModel.guardando.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L109">    val mensajeUsuarios by usuariosViewModel.mensaje.collectAsStateWithLifecycle()</span>
+<span class="nc" id="L110">    val eventoUsuarios by usuariosViewModel.evento.collectAsStateWithLifecycle()</span>
+
+    // snackbar mensajes cortos abajo de la pantalla para errores del viewmodel y confirmaciones
+    // scope lanza el snackbar de confirmacion aparte asi no se corta cuando el evento se consume
+<span class="nc" id="L114">    val snackbarHostState = remember { SnackbarHostState() }</span>
+<span class="nc" id="L115">    val scope = rememberCoroutineScope()</span>
+<span class="nc" id="L116">    val mensajeRegistrado = stringResource(R.string.movimiento_registrado)</span>
+    // insignia animada del resultado: check al guardar, campana si el producto quedó en alerta
+<span class="nc" id="L118">    var mostrarResultado by remember { mutableStateOf(false) }</span>
+<span class="nc" id="L119">    var resultadoEnAlerta by remember { mutableStateOf(false) }</span>
+    // cada producto que entra en alerta suma uno y la campana de la barra se balancea
+<span class="nc" id="L121">    var sacudidasAlertas by remember { mutableIntStateOf(0) }</span>
+<span class="nc" id="L122">    LaunchedEffect(mostrarResultado) {</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        if (mostrarResultado) {</span>
+<span class="nc" id="L124">            delay(1400)</span>
+<span class="nc" id="L125">            mostrarResultado = false</span>
+        }
+<span class="nc" id="L127">    }</span>
+    // LaunchedEffect ejecuta el bloque cada vez que errorOperacion cambia si no es null lo muestra
+    // al terminar avisa al viewmodel que ya se vio asi no reaparece al girar y el mismo error puede volver a mostrarse
+<span class="nc" id="L130">    LaunchedEffect(errorOperacion) {</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        errorOperacion?.let {</span>
+<span class="nc" id="L132">            snackbarHostState.showSnackbar(it)</span>
+<span class="nc" id="L133">            inventarioViewModel.errorMostrado()</span>
+<span class="nc" id="L134">        }</span>
+<span class="nc" id="L135">    }</span>
+
+    // errores del backend que no son de un campo (por ejemplo cambiar el propio rol)
+<span class="nc" id="L138">    LaunchedEffect(mensajeUsuarios) {</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">        mensajeUsuarios?.let {</span>
+<span class="nc" id="L140">            snackbarHostState.showSnackbar(it)</span>
+<span class="nc" id="L141">            usuariosViewModel.mensajeMostrado()</span>
+<span class="nc" id="L142">        }</span>
+<span class="nc" id="L143">    }</span>
+
+<span class="nc" id="L145">    val mensajeUsuarioGuardado = stringResource(R.string.usuario_guardado)</span>
+<span class="nc" id="L146">    val mensajeUsuarioEliminado = stringResource(R.string.usuario_eliminado)</span>
+<span class="nc" id="L147">    LaunchedEffect(eventoUsuarios) {</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">        val actual = eventoUsuarios ?: return@LaunchedEffect</span>
+<span class="nc" id="L149">        usuariosViewModel.consumirEvento()</span>
+<span class="nc" id="L150">        when (actual) {</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            EventoUsuarios.Guardado -&gt; {</span>
+<span class="nc" id="L152">                navController.popBackStack()</span>
+<span class="nc" id="L153">                scope.launch { snackbarHostState.showSnackbar(mensajeUsuarioGuardado) }</span>
+            }
+<span class="nc" id="L155">            is EventoUsuarios.Eliminado -&gt;</span>
+<span class="nc" id="L156">                scope.launch { snackbarHostState.showSnackbar(mensajeUsuarioEliminado.format(actual.nombre)) }</span>
+        }
+<span class="nc" id="L158">    }</span>
+
+    // el login es asincrono el viewmodel deja el usuario activo cuando el backend responde
+    // solo se navega si todavia se esta en el login asi girar el celular despues no repite nada
+<span class="nc" id="L162">    LaunchedEffect(sesion.usuarioActivo) {</span>
+<span class="nc bnc" id="L163" title="All 6 branches missed.">        if (sesion.usuarioActivo != null &amp;&amp; navController.currentDestination?.route == Rutas.Login.ruta) {</span>
+<span class="nc" id="L164">            navController.navigate(Rutas.Catalogo.ruta) {</span>
+                // saca el login de la pila asi el boton atras ya no vuelve a el
+<span class="nc" id="L166">                popUpTo(Rutas.Login.ruta) { inclusive = true }</span>
+<span class="nc" id="L167">            }</span>
+        }
+<span class="nc" id="L169">    }</span>
+
+    // el viewmodel termina la operacion y deja un evento la vista navega o avisa y lo consume una sola vez
+    // se consume antes de actuar asi girar el celular no repite la navegacion
+<span class="nc" id="L173">    LaunchedEffect(evento) {</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        val actual = evento ?: return@LaunchedEffect</span>
+<span class="nc" id="L175">        inventarioViewModel.consumirEvento()</span>
+<span class="nc" id="L176">        when (actual) {</span>
+<span class="nc bnc" id="L177" title="All 2 branches missed.">            EventoUi.ProductoGuardado -&gt; navController.popBackStack()</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">            is EventoUi.MovimientoRegistrado -&gt; {</span>
+<span class="nc" id="L179">                scope.launch { snackbarHostState.showSnackbar(mensajeRegistrado) }</span>
+<span class="nc" id="L180">                resultadoEnAlerta = actual.entroEnAlerta</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">                if (actual.entroEnAlerta) sacudidasAlertas++</span>
+<span class="nc" id="L182">                mostrarResultado = true</span>
+<span class="nc bnc" id="L183" title="All 4 branches missed.">                if (actual.tipo == TipoMovimiento.ENTRADA &amp;&amp; actual.cantidad == 67 &amp;&amp;</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">                    sesion.usuarioActivo != null &amp;&amp;</span>
+<span class="nc bnc" id="L185" title="All 4 branches missed.">                    navController.currentDestination?.route == Rutas.Movimiento.ruta</span>
+                ) {
+<span class="nc" id="L187">                    monsterViewModel.activar()</span>
+                }
+            }
+<span class="nc" id="L190">            is EventoUi.EdicionLista -&gt; navController.navigate(Rutas.Formulario.crearRuta(actual.codigo))</span>
+        }
+<span class="nc" id="L192">    }</span>
+
+    // abre el escaner de google y entrega el codigo leido a quien lo pidio si falla se muestra el error en el snackbar
+    // la primera vez play services descarga el escaner se avisa al empezar y al terminar para que se toque de nuevo
+<span class="nc" id="L196">    val mensajeInstalandoEscaner = stringResource(R.string.escaner_instalando)</span>
+<span class="nc" id="L197">    val mensajeEscanerListo = stringResource(R.string.escaner_listo)</span>
+<span class="nc" id="L198">    val escanear = rememberEscanerCodigoBarras(</span>
+<span class="nc" id="L199">        onInstalando = { scope.launch { snackbarHostState.showSnackbar(mensajeInstalandoEscaner) } },</span>
+<span class="nc" id="L200">        onListo = { scope.launch { snackbarHostState.showSnackbar(mensajeEscanerListo) } },</span>
+<span class="nc" id="L201">        onError = inventarioViewModel::escaneoFallido</span>
+    )
+
+    // el permiso de notificaciones se pide en la pestana alertas que solo ve el encargado y el administrador
+    // asi se pide en contexto y un vendedor no lo rechaza por todos (el permiso es del celular no del usuario)
+<span class="nc" id="L206">    val mensajeAvisosActivados = stringResource(R.string.avisos_activados)</span>
+<span class="nc" id="L207">    val mensajeSinAvisos = stringResource(R.string.avisos_sin_permiso)</span>
+
+    // rol del usuario que inicio sesion se usa para mostrar u ocultar cosas
+<span class="nc" id="L210">    val rol = sesion.rolActivo</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">    val esAdmin = rol == Rol.ADMINISTRADOR</span>
+
+    // las alertas son solo para el encargado y el administrador (rf-09)
+    // si no corresponde el item queda null y listOfNotNull lo descarta
+<span class="nc" id="L215">    val itemsBarra = listOfNotNull(</span>
+<span class="nc" id="L216">        ItemBarra(Rutas.Catalogo, R.string.nav_catalogo, Icons.Filled.Home),</span>
+<span class="nc" id="L217">        ItemBarra(Rutas.Movimiento, R.string.nav_movimiento, Icons.Filled.ShoppingCart),</span>
+<span class="nc bnc" id="L218" title="All 4 branches missed.">        if (rol == Rol.ADMINISTRADOR || rol == Rol.ENCARGADO_INVENTARIO)</span>
+<span class="nc" id="L219">            ItemBarra(Rutas.Alertas, R.string.nav_alertas, Icons.Filled.Notifications)</span>
+<span class="nc" id="L220">        else null,</span>
+        // el crud de usuarios del backend es solo del administrador
+<span class="nc bnc" id="L222" title="All 2 branches missed.">        if (esAdmin) ItemBarra(Rutas.Usuarios, R.string.nav_usuarios, Icons.Filled.Person) else null</span>
+    )
+
+    // ruta de la pantalla actual se usa para marcar la pestana activa
+    // la barra solo se muestra en catalogo movimiento y alertas no en login detalle ni formulario
+<span class="nc" id="L227">    val backStackEntry by navController.currentBackStackEntryAsState()</span>
+<span class="nc bnc" id="L228" title="All 4 branches missed.">    val rutaActual = backStackEntry?.destination?.route</span>
+<span class="nc" id="L229">    val mostrarBarra = itemsBarra.any { it.ruta.ruta == rutaActual }</span>
+
+    // si android mato el proceso en segundo plano al volver restaura la pila (por ejemplo el catalogo)
+    // pero el sesionViewModel nace vacio, sin sesion no hay nada que mostrar asi que se vuelve al login
+    // rutaActual es null mientras el navhost aun no arma su grafo
+    // la animacion de inicio tampoco tiene sesion pero ella misma lleva al login al terminar
+    // Cambiar de pestana o volver atras descarta la ficha y cualquier consulta pendiente.
+    // Al rotar, la ruta sigue siendo Movimientos y el ViewModel conserva su estado.
+<span class="nc" id="L237">    LaunchedEffect(sesion.usuarioActivo, rutaActual) {</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        if (sesion.usuarioActivo == null ||</span>
+<span class="nc bnc" id="L239" title="All 4 branches missed.">            (rutaActual != null &amp;&amp; rutaActual != Rutas.Movimiento.ruta)</span>
+<span class="nc" id="L240">        ) monsterViewModel.cerrar()</span>
+<span class="nc" id="L241">    }</span>
+
+<span class="nc" id="L243">    LaunchedEffect(sesion.usuarioActivo, rutaActual) {</span>
+<span class="nc bnc" id="L244" title="All 4 branches missed.">        if (sesion.usuarioActivo == null &amp;&amp; rutaActual != null &amp;&amp;</span>
+<span class="nc bnc" id="L245" title="All 4 branches missed.">            rutaActual != Rutas.Login.ruta &amp;&amp; rutaActual != Rutas.Inicio.ruta</span>
+        ) {
+<span class="nc" id="L247">            volverAlLogin(navController)</span>
+        }
+<span class="nc" id="L249">    }</span>
+
+<span class="nc" id="L251">    Scaffold(</span>
+<span class="nc" id="L252">        snackbarHost = { SnackbarHost(snackbarHostState) },</span>
+<span class="nc" id="L253">        bottomBar = {</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">            if (mostrarBarra) {</span>
+<span class="nc" id="L255">                NavigationBar {</span>
+<span class="nc" id="L256">                    itemsBarra.forEach { item -&gt;</span>
+<span class="nc" id="L257">                        NavigationBarItem(</span>
+<span class="nc" id="L258">                            selected = rutaActual == item.ruta.ruta,</span>
+<span class="nc" id="L259">                            onClick = { navegarAPestana(navController, item.ruta) },</span>
+<span class="nc" id="L260">                            icon = {</span>
+<span class="nc bnc" id="L261" title="All 2 branches missed.">                                if (item.ruta == Rutas.Alertas) {</span>
+<span class="nc" id="L262">                                    IconoAlertas(cantidad = catalogo.productosEnAlerta.size, sacudidas = sacudidasAlertas)</span>
+<span class="nc" id="L263">                                } else {</span>
+<span class="nc" id="L264">                                    Icon(item.icono, contentDescription = null)</span>
+                                }
+<span class="nc" id="L266">                            },</span>
+<span class="nc" id="L267">                            label = { Text(stringResource(item.etiqueta)) }</span>
+                        )
+<span class="nc" id="L269">                    }</span>
+<span class="nc" id="L270">                }</span>
+            }
+<span class="nc" id="L272">        }</span>
+<span class="nc" id="L273">    ) { inner -&gt;</span>
+<span class="nc" id="L274">        Box(modifier = Modifier.padding(inner).consumeWindowInsets(inner)) {</span>
+<span class="nc" id="L275">        NavHost(</span>
+<span class="nc" id="L276">            navController = navController,</span>
+<span class="nc" id="L277">            startDestination = Rutas.Inicio.ruta,</span>
+            // la app parte con la animacion de inicio y luego pasa al login
+            // las pantallas tienen su propio scaffold asi no se duplican los margenes de la barra
+<span class="nc" id="L280">            modifier = Modifier.fillMaxSize()</span>
+<span class="nc bnc" id="L281" title="All 2 branches missed.">        ) {</span>
+<span class="nc" id="L282">            composable(Rutas.Inicio.ruta) {</span>
+<span class="nc" id="L283">                PantallaInicio(</span>
+<span class="nc" id="L284">                    onTerminar = {</span>
+<span class="nc" id="L285">                        navController.navigate(Rutas.Login.ruta) {</span>
+                            // saca la animacion de la pila asi atras desde el login no la repite
+<span class="nc" id="L287">                            popUpTo(Rutas.Inicio.ruta) { inclusive = true }</span>
+<span class="nc" id="L288">                        }</span>
+<span class="nc" id="L289">                    }</span>
+                )
+<span class="nc" id="L291">            }</span>
+
+            // cada composable une una ruta con su pantalla
+<span class="nc" id="L294">            composable(Rutas.Login.ruta) {</span>
+<span class="nc" id="L295">                PantallaLogin(</span>
+<span class="nc" id="L296">                    estado = sesion,</span>
+<span class="nc" id="L297">                    onCorreoChange = sesionViewModel::actualizarCorreo,</span>
+<span class="nc" id="L298">                    onContrasenaChange = sesionViewModel::actualizarContrasena,</span>
+                    // el viewmodel consulta el backend y al responder bien el LaunchedEffect de arriba navega
+<span class="nc" id="L300">                    onIngresar = sesionViewModel::iniciarSesion</span>
+                )
+<span class="nc" id="L302">            }</span>
+
+<span class="nc" id="L304">            composable(Rutas.Catalogo.ruta) {</span>
+<span class="nc" id="L305">                PantallaCatalogo(</span>
+<span class="nc" id="L306">                    productos = catalogo.productos,</span>
+<span class="nc" id="L307">                    busqueda = catalogo.busqueda,</span>
+                    // :: es referencia a funcion igual que { inventarioViewModel.actualizarBusqueda(it) }
+<span class="nc" id="L309">                    onBusquedaChange = inventarioViewModel::actualizarBusqueda,</span>
+<span class="nc" id="L310">                    categorias = catalogo.categorias,</span>
+<span class="nc" id="L311">                    categoriaSeleccionada = catalogo.categoriaSeleccionada,</span>
+<span class="nc" id="L312">                    onCategoriaChange = inventarioViewModel::seleccionarCategoria,</span>
+<span class="nc" id="L313">                    puedeCrear = esAdmin, // solo el admin crea productos (rf-05)</span>
+<span class="nc" id="L314">                    onProductoClick = { codigo -&gt; navController.navigate(Rutas.Detalle.crearRuta(codigo)) },</span>
+<span class="nc" id="L315">                    onNuevoProducto = {</span>
+                        // el formulario se prepara antes de navegar
+                        // si se preparara al abrir la pantalla girar el celular borraria lo escrito
+<span class="nc" id="L318">                        inventarioViewModel.prepararNuevoProducto()</span>
+<span class="nc" id="L319">                        navController.navigate(Rutas.Formulario.crearRuta())</span>
+<span class="nc" id="L320">                    },</span>
+                    //De acá para abajo se modificó para la implementación del botón de salir
+<span class="nc" id="L322">                    onCerrarSesion = {</span>
+<span class="nc" id="L323">                        inventarioViewModel.limpiarFiltros()</span>
+<span class="nc" id="L324">                        inventarioViewModel.prepararNuevoProducto()</span>
+<span class="nc" id="L325">                        inventarioViewModel.limpiarFormularioMovimiento()</span>
+<span class="nc" id="L326">                        usuariosViewModel.limpiar()</span>
+<span class="nc" id="L327">                        sesionViewModel.cerrarSesion()</span>
+<span class="nc bnc" id="L328" title="All 2 branches missed.">                        snackbarHostState.currentSnackbarData?.dismiss()</span>
+<span class="nc" id="L329">                        volverAlLogin(navController)</span>
+<span class="nc" id="L330">                    }</span>
+                )
+<span class="nc" id="L332">            }</span>
+
+            // navArgument declara el hueco {codigo} de la ruta como texto
+<span class="nc" id="L335">            composable(</span>
+<span class="nc" id="L336">                route = Rutas.Detalle.ruta,</span>
+<span class="nc" id="L337">                arguments = listOf(navArgument(&quot;codigo&quot;) { type = NavType.StringType })</span>
+<span class="nc" id="L338">            ) { entry -&gt;</span>
+                // saca el codigo de la ruta detalle/P008 da &quot;P008&quot;
+                // si falta el codigo o el producto no dibuja nada en vez de caerse
+<span class="nc bnc" id="L341" title="All 4 branches missed.">                val codigo = entry.arguments?.getString(&quot;codigo&quot;) ?: return@composable</span>
+<span class="nc bnc" id="L342" title="All 6 branches missed.">                val producto = productos.find { it.codigo == codigo } ?: return@composable</span>
+                // remember(codigo) crea el flujo del historial una vez por producto y no en cada redibujo
+<span class="nc" id="L344">                val historial by remember(codigo) { inventarioViewModel.historialDe(codigo) }</span>
+<span class="nc" id="L345">                    .collectAsStateWithLifecycle(initialValue = emptyList())</span>
+
+<span class="nc" id="L347">                PantallaDetalleProducto(</span>
+<span class="nc" id="L348">                    producto = producto,</span>
+<span class="nc" id="L349">                    movimientos = historial,</span>
+<span class="nc" id="L350">                    nombresUsuarios = usuarios.associate { it.id to it.nombre },</span>
+<span class="nc" id="L351">                    puedeEditar = esAdmin, // rf-05</span>
+                    // carga los datos del producto en el formulario y el evento EdicionLista hace la navegacion
+<span class="nc" id="L353">                    onEditar = { inventarioViewModel.prepararEdicionProducto(codigo) },</span>
+                    // popBackStack vuelve a la pantalla anterior
+<span class="nc" id="L355">                    onVolver = { navController.popBackStack() }</span>
+                )
+<span class="nc" id="L357">            }</span>
+
+            // el codigo es opcional por eso nullable y por defecto null
+<span class="nc" id="L360">            composable(</span>
+<span class="nc" id="L361">                route = Rutas.Formulario.ruta,</span>
+<span class="nc" id="L362">                arguments = listOf(navArgument(&quot;codigo&quot;) {</span>
+<span class="nc" id="L363">                    type = NavType.StringType</span>
+<span class="nc" id="L364">                    nullable = true</span>
+<span class="nc" id="L365">                    defaultValue = null</span>
+<span class="nc" id="L366">                })</span>
+<span class="nc" id="L367">            ) {</span>
+                // el viewmodel ya sabe si es creacion o edicion porque se preparo al navegar
+                // cada campo avisa al viewmodel y el viewmodel actualiza el estado (flujo unidireccional)
+                // si estas lambdas no hicieran nada lo escrito no apareceria
+<span class="nc" id="L371">                PantallaFormularioProducto(</span>
+<span class="nc" id="L372">                    estado = formularioProducto,</span>
+<span class="nc" id="L373">                    esEdicion = esEdicion,</span>
+<span class="nc" id="L374">                    guardando = guardando,</span>
+<span class="nc" id="L375">                    categorias = catalogo.categorias,</span>
+<span class="nc" id="L376">                    onCodigoChange = inventarioViewModel::actualizarCodigo,</span>
+<span class="nc" id="L377">                    onNombreChange = inventarioViewModel::actualizarNombre,</span>
+<span class="nc" id="L378">                    onDescripcionChange = inventarioViewModel::actualizarDescripcion,</span>
+<span class="nc" id="L379">                    onCategoriaChange = inventarioViewModel::actualizarCategoria,</span>
+<span class="nc" id="L380">                    onTipoChange = inventarioViewModel::actualizarTipo,</span>
+<span class="nc" id="L381">                    onPrecioChange = inventarioViewModel::actualizarPrecio,</span>
+<span class="nc" id="L382">                    onStockActualChange = inventarioViewModel::actualizarStockActual,</span>
+<span class="nc" id="L383">                    onStockMinimoChange = inventarioViewModel::actualizarStockMinimo,</span>
+<span class="nc" id="L384">                    onDetalleChange = inventarioViewModel::actualizarDetalle,</span>
+<span class="nc" id="L385">                    onCodigoBarrasChange = inventarioViewModel::actualizarCodigoBarras,</span>
+<span class="nc" id="L386">                    onEscanearCodigoBarras = { escanear(inventarioViewModel::actualizarCodigoBarras) },</span>
+                    // guardarProducto valida (rn-02 rn-03) y si sale bien el evento ProductoGuardado vuelve atras
+<span class="nc" id="L388">                    onGuardar = { inventarioViewModel.guardarProducto(sesion.usuarioActivo) },</span>
+<span class="nc" id="L389">                    onVolver = { navController.popBackStack() }</span>
+                )
+<span class="nc" id="L391">            }</span>
+
+<span class="nc" id="L393">            composable(Rutas.Movimiento.ruta) {</span>
+<span class="nc" id="L394">                PantallaMovimiento(</span>
+<span class="nc" id="L395">                    estado = formularioMovimiento,</span>
+<span class="nc" id="L396">                    productos = productos,</span>
+                    // que tipos de movimiento puede usar cada rol lo decide el viewmodel
+<span class="nc" id="L398">                    tiposPermitidos = inventarioViewModel.tiposPermitidos(rol),</span>
+<span class="nc" id="L399">                    guardando = guardando,</span>
+<span class="nc" id="L400">                    onProductoChange = inventarioViewModel::actualizarProductoMovimiento,</span>
+                    // el viewmodel busca el producto por su codigo de barras y lo deja elegido
+<span class="nc" id="L402">                    onEscanear = { escanear(inventarioViewModel::seleccionarProductoPorCodigoBarras) },</span>
+<span class="nc" id="L403">                    onTipoChange = inventarioViewModel::actualizarTipoMovimiento,</span>
+<span class="nc" id="L404">                    onCantidadChange = inventarioViewModel::actualizarCantidad,</span>
+<span class="nc" id="L405">                    onMotivoChange = inventarioViewModel::actualizarMotivo,</span>
+                    // registrarMovimiento valida (rn-01 rn-04) y si sale bien el evento MovimientoRegistrado muestra el mensaje
+<span class="nc" id="L407">                    onRegistrar = { inventarioViewModel.registrarMovimiento(sesion.usuarioActivo) },</span>
+<span class="nc" id="L408">                    monstruo = monstruo,</span>
+<span class="nc" id="L409">                    onImagenMonstruoFallida = monsterViewModel::imagenFallida,</span>
+<span class="nc" id="L410">                    onReintentarMonstruo = monsterViewModel::reintentar,</span>
+<span class="nc" id="L411">                    onReintentarImagenMonstruo = monsterViewModel::reintentarImagen</span>
+                )
+<span class="nc" id="L413">            }</span>
+
+<span class="nc" id="L415">            composable(Rutas.Alertas.ruta) {</span>
+<span class="nc" id="L416">                PantallaAlertas(</span>
+                    // productos con stock menor o igual al minimo (rn-06)
+<span class="nc" id="L418">                    productos = catalogo.productosEnAlerta,</span>
+<span class="nc" id="L419">                    onProductoClick = { codigo -&gt; navController.navigate(Rutas.Detalle.crearRuta(codigo)) },</span>
+                    // si dice que no la app sigue y las alertas se siguen viendo en esta pestana
+<span class="nc" id="L421">                    encabezado = { margen -&gt;</span>
+<span class="nc" id="L422">                        AvisoNotificaciones(</span>
+<span class="nc" id="L423">                            modifier = margen,</span>
+<span class="nc" id="L424">                            onConcedido = { scope.launch { snackbarHostState.showSnackbar(mensajeAvisosActivados) } },</span>
+<span class="nc" id="L425">                            onSinPermiso = { scope.launch { snackbarHostState.showSnackbar(mensajeSinAvisos) } }</span>
+                        )
+<span class="nc" id="L427">                    }</span>
+                )
+<span class="nc" id="L429">            }</span>
+
+<span class="nc" id="L431">            composable(Rutas.Usuarios.ruta) {</span>
+                // la primera vez se piden los usuarios al backend; al rotar o volver del formulario se
+                // reutiliza la lista del viewmodel (ya se actualiza sola al guardar o eliminar)
+                // para traerla de nuevo esta el boton recargar
+<span class="nc" id="L435">                LaunchedEffect(Unit) { usuariosViewModel.cargarSiHaceFalta() }</span>
+<span class="nc" id="L436">                PantallaUsuarios(</span>
+<span class="nc" id="L437">                    estado = listaUsuarios,</span>
+<span class="nc bnc" id="L438" title="All 2 branches missed.">                    usuarioActivoId = sesion.usuarioActivo?.id,</span>
+<span class="nc" id="L439">                    guardando = guardandoUsuario,</span>
+<span class="nc" id="L440">                    onRecargar = usuariosViewModel::cargar,</span>
+<span class="nc" id="L441">                    onNuevo = {</span>
+<span class="nc" id="L442">                        usuariosViewModel.prepararNuevo()</span>
+<span class="nc" id="L443">                        navController.navigate(Rutas.FormularioUsuario.ruta)</span>
+<span class="nc" id="L444">                    },</span>
+<span class="nc" id="L445">                    onEditar = { usuario -&gt;</span>
+<span class="nc" id="L446">                        usuariosViewModel.prepararEdicion(usuario)</span>
+<span class="nc" id="L447">                        navController.navigate(Rutas.FormularioUsuario.ruta)</span>
+<span class="nc" id="L448">                    },</span>
+<span class="nc" id="L449">                    onEliminar = usuariosViewModel::eliminar</span>
+                )
+<span class="nc" id="L451">            }</span>
+
+<span class="nc" id="L453">            composable(Rutas.FormularioUsuario.ruta) {</span>
+<span class="nc" id="L454">                PantallaFormularioUsuario(</span>
+<span class="nc" id="L455">                    estado = formularioUsuario,</span>
+<span class="nc" id="L456">                    guardando = guardandoUsuario,</span>
+<span class="nc" id="L457">                    onNombreChange = usuariosViewModel::actualizarNombre,</span>
+<span class="nc" id="L458">                    onCorreoChange = usuariosViewModel::actualizarCorreo,</span>
+<span class="nc" id="L459">                    onContrasenaChange = usuariosViewModel::actualizarContrasena,</span>
+<span class="nc" id="L460">                    onRolChange = usuariosViewModel::actualizarRol,</span>
+                    // al guardar bien el evento Guardado vuelve a la lista
+<span class="nc" id="L462">                    onGuardar = usuariosViewModel::guardar,</span>
+<span class="nc" id="L463">                    onVolver = { navController.popBackStack() }</span>
+                )
+<span class="nc" id="L465">            }</span>
+<span class="nc" id="L466">        }</span>
+<span class="nc" id="L467">        ResultadoMovimientoAnimado(</span>
+<span class="nc" id="L468">            visible = mostrarResultado,</span>
+<span class="nc" id="L469">            alerta = resultadoEnAlerta,</span>
+<span class="nc" id="L470">            modifier = Modifier.align(Alignment.Center)</span>
+        )
+<span class="nc" id="L472">        }</span>
+<span class="nc" id="L473">    }</span>
+<span class="nc" id="L474">}</span>
+
+// lo usan el boton salir y la redireccion cuando no hay sesion
+private fun volverAlLogin(navController: NavHostController) {
+    // Descarta también las pilas guardadas al cambiar de pestaña.
+    // El siguiente perfil conserva el inventario, pero no la navegación anterior.
+<span class="nc" id="L480">    listOf(Rutas.Catalogo, Rutas.Movimiento, Rutas.Alertas, Rutas.Usuarios).forEach {</span>
+<span class="nc" id="L481">        navController.clearBackStack(it.ruta)</span>
+<span class="nc" id="L482">    }</span>
+<span class="nc" id="L483">    navController.navigate(Rutas.Login.ruta) {</span>
+<span class="nc" id="L484">        popUpTo(navController.graph.id) { inclusive = false }</span>
+<span class="nc" id="L485">        launchSingleTop = true</span>
+<span class="nc" id="L486">    }</span>
+<span class="nc" id="L487">}</span>
+
+// cambia de pestana sin apilar copias de la misma pantalla
+private fun navegarAPestana(navController: NavHostController, ruta: Rutas) {
+<span class="nc" id="L491">    navController.navigate(ruta.ruta) {</span>
+        // el catalogo es la raiz despues del login las pestanas no se apilan sobre el
+        // saveState y restoreState recuerdan donde estabas en cada pestana
+<span class="nc" id="L494">        popUpTo(Rutas.Catalogo.ruta) { saveState = true }</span>
+        // launchSingleTop evita abrir dos veces la misma pantalla
+<span class="nc" id="L496">        launchSingleTop = true</span>
+<span class="nc" id="L497">        restoreState = true</span>
+<span class="nc" id="L498">    }</span>
+<span class="nc" id="L499">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

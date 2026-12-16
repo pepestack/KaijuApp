@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PantallaLogin.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.screen</a> &gt; <span class="el_source">PantallaLogin.kt</span></div><h1>PantallaLogin.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.model.SesionEstado
+import cl.kaiju.kaijuapp.ui.components.CampoFormulario
+import cl.kaiju.kaijuapp.ui.theme.KaijuAppTheme
+
+/**
+ * RF-01. Correo y contraseña contra el backend de usuarios. Los errores de formato aparecen bajo
+ * su campo; si las credenciales no coinciden se marcan los dos con un solo mensaje que no dice
+ * cuál falló. El mensaje general queda para fallas de conexión. Validar le toca al SesionViewModel.
+ */
+@Composable
+fun PantallaLogin(
+    estado: SesionEstado,
+    onCorreoChange: (String) -&gt; Unit,
+    onContrasenaChange: (String) -&gt; Unit,
+    onIngresar: () -&gt; Unit,
+<span class="nc" id="L41">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L43">    Scaffold(modifier = modifier) { padding -&gt;</span>
+<span class="nc" id="L44">        Column(</span>
+<span class="nc" id="L45">            modifier = Modifier</span>
+<span class="nc" id="L46">                .fillMaxSize()</span>
+<span class="nc" id="L47">                .padding(padding)</span>
+<span class="nc" id="L48">                .verticalScroll(rememberScrollState())</span>
+<span class="nc" id="L49">                .padding(24.dp),</span>
+<span class="nc" id="L50">            verticalArrangement = Arrangement.spacedBy(16.dp)</span>
+        ) {
+<span class="nc" id="L52">            Text(</span>
+<span class="nc" id="L53">                text = stringResource(R.string.login_titulo),</span>
+<span class="nc" id="L54">                style = MaterialTheme.typography.headlineLarge,</span>
+<span class="nc" id="L55">                color = MaterialTheme.colorScheme.primary,</span>
+<span class="nc" id="L56">                modifier = Modifier.padding(top = 32.dp)</span>
+            )
+<span class="nc" id="L58">            Text(</span>
+<span class="nc" id="L59">                text = stringResource(R.string.login_subtitulo),</span>
+<span class="nc" id="L60">                style = MaterialTheme.typography.bodyMedium,</span>
+<span class="nc" id="L61">                color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+            )
+<span class="nc" id="L63">            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {</span>
+<span class="nc" id="L64">                CampoFormulario(</span>
+<span class="nc" id="L65">                    valor = estado.correo,</span>
+<span class="nc" id="L66">                    onValorChange = onCorreoChange,</span>
+<span class="nc" id="L67">                    etiqueta = stringResource(R.string.campo_correo),</span>
+<span class="nc" id="L68">                    icono = Icons.Filled.Email,</span>
+<span class="nc" id="L69">                    error = estado.errorCorreo,</span>
+<span class="nc bnc" id="L70" title="All 4 branches missed.">                    conError = estado.errorCorreo != null || estado.errorCredenciales != null,</span>
+<span class="nc" id="L71">                    tipoTeclado = KeyboardType.Email,</span>
+<span class="nc" id="L72">                    soloLectura = estado.cargando</span>
+                )
+<span class="nc" id="L74">                CampoFormulario(</span>
+<span class="nc" id="L75">                    valor = estado.contrasena,</span>
+<span class="nc" id="L76">                    onValorChange = onContrasenaChange,</span>
+<span class="nc" id="L77">                    etiqueta = stringResource(R.string.campo_contrasena),</span>
+<span class="nc" id="L78">                    icono = Icons.Filled.Lock,</span>
+                    // el mensaje de credenciales va bajo la contraseña, junto al boton
+<span class="nc bnc" id="L80" title="All 2 branches missed.">                    error = estado.errorContrasena ?: estado.errorCredenciales,</span>
+<span class="nc" id="L81">                    esContrasena = true,</span>
+<span class="nc" id="L82">                    soloLectura = estado.cargando</span>
+                )
+<span class="nc" id="L84">            }</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if (estado.errorGeneral != null) {</span>
+<span class="nc" id="L86">                Text(</span>
+<span class="nc" id="L87">                    text = estado.errorGeneral,</span>
+<span class="nc" id="L88">                    style = MaterialTheme.typography.bodyMedium,</span>
+<span class="nc" id="L89">                    color = MaterialTheme.colorScheme.error</span>
+                )
+            }
+<span class="nc" id="L92">            Button(</span>
+<span class="nc" id="L93">                onClick = onIngresar,</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                enabled = !estado.cargando,</span>
+<span class="nc" id="L95">                modifier = Modifier.fillMaxWidth()</span>
+<span class="nc" id="L96">            ) {</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">                if (estado.cargando) {</span>
+<span class="nc" id="L98">                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)</span>
+<span class="nc" id="L99">                } else {</span>
+<span class="nc" id="L100">                    Text(stringResource(R.string.login_ingresar))</span>
+                }
+<span class="nc" id="L102">            }</span>
+<span class="nc" id="L103">        }</span>
+<span class="nc" id="L104">    }</span>
+<span class="nc" id="L105">}</span>
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+<span class="nc" id="L109">private fun PantallaLoginPreview() {</span>
+<span class="nc" id="L110">    KaijuAppTheme {</span>
+<span class="nc" id="L111">        PantallaLogin(</span>
+<span class="nc" id="L112">            estado = SesionEstado(correo = &quot;admin.kaiju@duoc.cl&quot;),</span>
+<span class="nc" id="L113">            onCorreoChange = {},</span>
+<span class="nc" id="L114">            onContrasenaChange = {},</span>
+<span class="nc" id="L115">            onIngresar = {}</span>
+        )
+<span class="nc" id="L117">    }</span>
+<span class="nc" id="L118">}</span>
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+<span class="nc" id="L122">private fun PantallaLoginErrorPreview() {</span>
+<span class="nc" id="L123">    KaijuAppTheme {</span>
+<span class="nc" id="L124">        PantallaLogin(</span>
+<span class="nc" id="L125">            estado = SesionEstado(</span>
+<span class="nc" id="L126">                correo = &quot;nadie@duoc.cl&quot;,</span>
+<span class="nc" id="L127">                contrasena = &quot;1234&quot;,</span>
+<span class="nc" id="L128">                errorCredenciales = &quot;Correo o contraseña incorrectos&quot;</span>
+            ),
+<span class="nc" id="L130">            onCorreoChange = {},</span>
+<span class="nc" id="L131">            onContrasenaChange = {},</span>
+<span class="nc" id="L132">            onIngresar = {}</span>
+        )
+<span class="nc" id="L134">    }</span>
+<span class="nc" id="L135">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

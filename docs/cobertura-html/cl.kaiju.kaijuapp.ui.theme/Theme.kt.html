@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Theme.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.theme</a> &gt; <span class="el_source">Theme.kt</span></div><h1>Theme.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.theme
+
+import android.os.Build
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+
+<span class="nc" id="L13">private val KaijuDarkColorScheme = darkColorScheme(</span>
+<span class="nc" id="L14">    primary = CyberMagenta,</span>
+<span class="nc" id="L15">    onPrimary = KaijuBlack, // White on neon magenta fails AA contrast</span>
+<span class="nc" id="L16">    primaryContainer = CyberMagentaDark,</span>
+<span class="nc" id="L17">    onPrimaryContainer = StarkWhite,</span>
+
+<span class="nc" id="L19">    secondary = AcidLime,</span>
+<span class="nc" id="L20">    onSecondary = KaijuBlack,</span>
+<span class="nc" id="L21">    secondaryContainer = AcidLimeDark,</span>
+<span class="nc" id="L22">    onSecondaryContainer = AcidLime,</span>
+
+<span class="nc" id="L24">    tertiary = TokusatsuBlueLight,</span>
+<span class="nc" id="L25">    onTertiary = KaijuBlack,</span>
+<span class="nc" id="L26">    tertiaryContainer = TokusatsuBlue,</span>
+<span class="nc" id="L27">    onTertiaryContainer = StarkWhite,</span>
+
+<span class="nc" id="L29">    background = KaijuBlack,</span>
+<span class="nc" id="L30">    onBackground = StarkWhite,</span>
+
+<span class="nc" id="L32">    surface = KaijuCharcoal,</span>
+<span class="nc" id="L33">    onSurface = StarkWhite,</span>
+<span class="nc" id="L34">    surfaceVariant = KaijuSurfaceVariant,</span>
+<span class="nc" id="L35">    onSurfaceVariant = MutedGrey,</span>
+    // Cards use surfaceContainerHighest, menus and sheets the lower tones. It must not equal
+    // surfaceVariant: contentColorFor() would match that first and give cards grey text.
+<span class="nc" id="L38">    surfaceContainerLowest = KaijuBlack,</span>
+<span class="nc" id="L39">    surfaceContainerLow = Color(0xFF121118),</span>
+<span class="nc" id="L40">    surfaceContainer = KaijuCharcoal,</span>
+<span class="nc" id="L41">    surfaceContainerHigh = Color(0xFF1D1C26),</span>
+<span class="nc" id="L42">    surfaceContainerHighest = Color(0xFF22202C),</span>
+
+<span class="nc" id="L44">    error = SilksongCrimson,</span>
+<span class="nc" id="L45">    onError = Color.White,</span>
+<span class="nc" id="L46">    errorContainer = SilksongCrimsonDark,</span>
+<span class="nc" id="L47">    onErrorContainer = StarkWhite</span>
+)
+
+<span class="nc" id="L50">private val KaijuLightColorScheme = lightColorScheme(</span>
+<span class="nc" id="L51">    primary = CyberMagentaDeep,</span>
+<span class="nc" id="L52">    onPrimary = Color.White,</span>
+<span class="nc" id="L53">    primaryContainer = Color(0xFFFFD8E8),</span>
+<span class="nc" id="L54">    onPrimaryContainer = CyberMagentaDark,</span>
+
+<span class="nc" id="L56">    secondary = Color(0xFF5A6E00), // Darker lime for contrast on white</span>
+<span class="nc" id="L57">    onSecondary = Color.White,</span>
+<span class="nc" id="L58">    secondaryContainer = AcidLime,</span>
+<span class="nc" id="L59">    onSecondaryContainer = KaijuBlack,</span>
+
+<span class="nc" id="L61">    tertiary = TokusatsuBlue,</span>
+<span class="nc" id="L62">    onTertiary = Color.White,</span>
+<span class="nc" id="L63">    tertiaryContainer = Color(0xFFDCE4FF),</span>
+<span class="nc" id="L64">    onTertiaryContainer = Color(0xFF001A55),</span>
+
+<span class="nc" id="L66">    background = LightBackground,</span>
+<span class="nc" id="L67">    onBackground = KaijuBlack,</span>
+
+<span class="nc" id="L69">    surface = LightSurface,</span>
+<span class="nc" id="L70">    onSurface = KaijuBlack,</span>
+<span class="nc" id="L71">    surfaceVariant = Color(0xFFE6E4F0),</span>
+<span class="nc" id="L72">    onSurfaceVariant = Color(0xFF4A4754),</span>
+<span class="nc" id="L73">    surfaceContainerLowest = LightSurface,</span>
+<span class="nc" id="L74">    surfaceContainerLow = Color(0xFFF9F9FC),</span>
+<span class="nc" id="L75">    surfaceContainer = Color(0xFFF1F0F6),</span>
+<span class="nc" id="L76">    surfaceContainerHigh = Color(0xFFEBEAF2),</span>
+<span class="nc" id="L77">    surfaceContainerHighest = Color(0xFFE8E6F1),</span>
+
+<span class="nc" id="L79">    error = SilksongCrimson,</span>
+<span class="nc" id="L80">    onError = Color.White,</span>
+<span class="nc" id="L81">    errorContainer = SilksongCrimsonLight,</span>
+<span class="nc" id="L82">    onErrorContainer = SilksongCrimsonDark</span>
+)
+
+@Composable
+fun KaijuAppTheme(
+    // Dark by default so the Cyber Kaiju aesthetic shines out of the box
+<span class="nc bnc" id="L88" title="All 2 branches missed.">    darkTheme: Boolean = true,</span>
+    // Dynamic color would replace the brand palette, so it is opt-in
+<span class="nc" id="L90">    dynamicColor: Boolean = false,</span>
+    content: @Composable () -&gt; Unit
+<span class="nc bnc" id="L92" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L93">    val colorScheme = when {</span>
+<span class="nc bnc" id="L94" title="All 4 branches missed.">        dynamicColor &amp;&amp; Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.S -&gt; {</span>
+<span class="nc" id="L95">            val context = LocalContext.current</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)</span>
+        }
+
+<span class="nc bnc" id="L99" title="All 2 branches missed.">        darkTheme -&gt; KaijuDarkColorScheme</span>
+<span class="nc" id="L100">        else -&gt; KaijuLightColorScheme</span>
+    }
+
+<span class="nc" id="L103">    MaterialTheme(</span>
+<span class="nc" id="L104">        colorScheme = colorScheme,</span>
+<span class="nc" id="L105">        typography = KaijuTypography,</span>
+<span class="nc" id="L106">        content = content</span>
+    )
+<span class="nc" id="L108">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

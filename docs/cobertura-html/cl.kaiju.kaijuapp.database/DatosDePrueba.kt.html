@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DatosDePrueba.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.database</a> &gt; <span class="el_source">DatosDePrueba.kt</span></div><h1>DatosDePrueba.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.database
+
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.model.Usuario
+
+object DatosDePrueba {
+
+<span class="nc" id="L9">    val usuarios = listOf(</span>
+<span class="nc" id="L10">        Usuario(id = 1, nombre = &quot;Alejandro Carrasco&quot;, rol = Rol.ADMINISTRADOR),</span>
+<span class="nc" id="L11">        Usuario(id = 2, nombre = &quot;Esteban Hernandez&quot;, rol = Rol.ENCARGADO_INVENTARIO),</span>
+<span class="nc" id="L12">        Usuario(id = 3, nombre = &quot;Ignacia Diaz&quot;, rol = Rol.VENDEDOR)</span>
+    )
+
+<span class="nc" id="L15">    val productos = listOf(</span>
+<span class="nc" id="L16">        Producto(</span>
+<span class="nc" id="L17">            codigo = &quot;P001&quot;,</span>
+<span class="nc" id="L18">            nombre = &quot;Polera Kaiju&quot;,</span>
+<span class="nc" id="L19">            descripcion = &quot;Polera de algodón&quot;,</span>
+<span class="nc" id="L20">            categoria = &quot;Poleras&quot;,</span>
+<span class="nc" id="L21">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L22">            precio = 12990,</span>
+<span class="nc" id="L23">            stockActual = 15,</span>
+<span class="nc" id="L24">            stockMinimo = 5,</span>
+<span class="nc" id="L25">            detalle = &quot;Talla M, negra&quot;,</span>
+<span class="nc" id="L26">            codigoBarras = &quot;2000000000015&quot;</span>
+        ),
+<span class="nc" id="L28">        Producto(</span>
+<span class="nc" id="L29">            codigo = &quot;P002&quot;,</span>
+<span class="nc" id="L30">            nombre = &quot;Polera Kaiju&quot;,</span>
+<span class="nc" id="L31">            descripcion = &quot;Polera de algodón&quot;,</span>
+<span class="nc" id="L32">            categoria = &quot;Poleras&quot;,</span>
+<span class="nc" id="L33">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L34">            precio = 12990,</span>
+<span class="nc" id="L35">            stockActual = 15,</span>
+<span class="nc" id="L36">            stockMinimo = 5,</span>
+<span class="nc" id="L37">            detalle = &quot;Talla L, negra&quot;,</span>
+<span class="nc" id="L38">            codigoBarras = &quot;2000000000022&quot;</span>
+        ),
+<span class="nc" id="L40">        Producto(</span>
+<span class="nc" id="L41">            codigo = &quot;P003&quot;,</span>
+<span class="nc" id="L42">            nombre = &quot;Polera Kaiju&quot;,</span>
+<span class="nc" id="L43">            descripcion = &quot;Polera de algodón&quot;,</span>
+<span class="nc" id="L44">            categoria = &quot;Poleras&quot;,</span>
+<span class="nc" id="L45">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L46">            precio = 12990,</span>
+<span class="nc" id="L47">            stockActual = 15,</span>
+<span class="nc" id="L48">            stockMinimo = 5,</span>
+<span class="nc" id="L49">            detalle = &quot;Talla XL, negra&quot;,</span>
+<span class="nc" id="L50">            codigoBarras = &quot;2000000000039&quot;</span>
+        ),
+<span class="nc" id="L52">        Producto(</span>
+<span class="nc" id="L53">            codigo = &quot;P004&quot;,</span>
+<span class="nc" id="L54">            nombre = &quot;Polera Kaiju&quot;,</span>
+<span class="nc" id="L55">            descripcion = &quot;Polera de algodón&quot;,</span>
+<span class="nc" id="L56">            categoria = &quot;Poleras&quot;,</span>
+<span class="nc" id="L57">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L58">            precio = 12990,</span>
+<span class="nc" id="L59">            stockActual = 15,</span>
+<span class="nc" id="L60">            stockMinimo = 5,</span>
+<span class="nc" id="L61">            detalle = &quot;Talla S, negra&quot;,</span>
+<span class="nc" id="L62">            codigoBarras = &quot;2000000000046&quot;</span>
+        ),
+<span class="nc" id="L64">        Producto(</span>
+<span class="nc" id="L65">            codigo = &quot;P005&quot;,</span>
+<span class="nc" id="L66">            nombre = &quot;Poleron Kaiju&quot;,</span>
+<span class="nc" id="L67">            descripcion = &quot;Poleron de algodón con estampado de kaneki de tokyo ghoul&quot;,</span>
+<span class="nc" id="L68">            categoria = &quot;Polerones&quot;,</span>
+<span class="nc" id="L69">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L70">            precio = 15990,</span>
+<span class="nc" id="L71">            stockActual = 15,</span>
+<span class="nc" id="L72">            stockMinimo = 5,</span>
+<span class="nc" id="L73">            detalle = &quot;Talla S, negra&quot;,</span>
+<span class="nc" id="L74">            codigoBarras = &quot;2000000000053&quot;</span>
+        ),
+<span class="nc" id="L76">        Producto(</span>
+<span class="nc" id="L77">            codigo = &quot;P006&quot;,</span>
+<span class="nc" id="L78">            nombre = &quot;Poleron Kaiju&quot;,</span>
+<span class="nc" id="L79">            descripcion = &quot;Poleron de algodón con estampado de kaneki de tokyo ghoul&quot;,</span>
+<span class="nc" id="L80">            categoria = &quot;Polerones&quot;,</span>
+<span class="nc" id="L81">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L82">            precio = 15990,</span>
+<span class="nc" id="L83">            stockActual = 15,</span>
+<span class="nc" id="L84">            stockMinimo = 5,</span>
+<span class="nc" id="L85">            detalle = &quot;Talla M, negra&quot;,</span>
+<span class="nc" id="L86">            codigoBarras = &quot;2000000000060&quot;</span>
+        ),
+<span class="nc" id="L88">        Producto(</span>
+<span class="nc" id="L89">            codigo = &quot;P007&quot;,</span>
+<span class="nc" id="L90">            nombre = &quot;Poleron Kaiju&quot;,</span>
+<span class="nc" id="L91">            descripcion = &quot;Poleron de algodón con estampado de kaneki de tokyo ghoul&quot;,</span>
+<span class="nc" id="L92">            categoria = &quot;Polerones&quot;,</span>
+<span class="nc" id="L93">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L94">            precio = 15990,</span>
+<span class="nc" id="L95">            stockActual = 15,</span>
+<span class="nc" id="L96">            stockMinimo = 5,</span>
+<span class="nc" id="L97">            detalle = &quot;Talla L, negra&quot;,</span>
+<span class="nc" id="L98">            codigoBarras = &quot;2000000000077&quot;</span>
+        ),
+<span class="nc" id="L100">        Producto(</span>
+<span class="nc" id="L101">            codigo = &quot;P008&quot;,</span>
+<span class="nc" id="L102">            nombre = &quot;Poleron Kaiju&quot;,</span>
+<span class="nc" id="L103">            descripcion = &quot;Poleron de algodón con estampado de kaneki de tokyo ghoul&quot;,</span>
+<span class="nc" id="L104">            categoria = &quot;Polerones&quot;,</span>
+<span class="nc" id="L105">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L106">            precio = 17990,</span>
+<span class="nc" id="L107">            stockActual = 2,</span>
+<span class="nc" id="L108">            stockMinimo = 5,</span>
+<span class="nc" id="L109">            detalle = &quot;Talla XL, negra&quot;,</span>
+<span class="nc" id="L110">            codigoBarras = &quot;2000000000084&quot;</span>
+        ),
+<span class="nc" id="L112">        Producto(</span>
+<span class="nc" id="L113">            codigo = &quot;P009&quot;,</span>
+<span class="nc" id="L114">            nombre = &quot;Polera Goku migatte no gokui&quot;,</span>
+<span class="nc" id="L115">            descripcion = &quot;Polera de algodón con diseño de goku&quot;,</span>
+<span class="nc" id="L116">            categoria = &quot;Poleras&quot;,</span>
+<span class="nc" id="L117">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L118">            precio = 13990,</span>
+<span class="nc" id="L119">            stockActual = 0,</span>
+<span class="nc" id="L120">            stockMinimo = 5,</span>
+<span class="nc" id="L121">            detalle = &quot;Talla L oversize, negra&quot;,</span>
+<span class="nc" id="L122">            codigoBarras = &quot;2000000000091&quot;</span>
+        ),
+<span class="nc" id="L124">        Producto(</span>
+<span class="nc" id="L125">            codigo = &quot;P010&quot;,</span>
+<span class="nc" id="L126">            nombre = &quot;Polera Kaiju&quot;,</span>
+<span class="nc" id="L127">            descripcion = &quot;Polera de algodón&quot;,</span>
+<span class="nc" id="L128">            categoria = &quot;Poleras&quot;,</span>
+<span class="nc" id="L129">            tipo = &quot;Vestuario&quot;,</span>
+<span class="nc" id="L130">            precio = 13990,</span>
+<span class="nc" id="L131">            stockActual = 3,</span>
+<span class="nc" id="L132">            stockMinimo = 5,</span>
+<span class="nc" id="L133">            detalle = &quot;Talla XL oversize, negra&quot;,</span>
+<span class="nc" id="L134">            codigoBarras = &quot;2000000000107&quot;</span>
+        ),
+
+    )
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

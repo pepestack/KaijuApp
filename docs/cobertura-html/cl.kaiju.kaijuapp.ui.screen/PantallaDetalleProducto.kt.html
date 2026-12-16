@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PantallaDetalleProducto.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.screen</a> &gt; <span class="el_source">PantallaDetalleProducto.kt</span></div><h1>PantallaDetalleProducto.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.screen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import cl.kaiju.kaijuapp.R
+import cl.kaiju.kaijuapp.model.Movimiento
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.TipoMovimiento
+import cl.kaiju.kaijuapp.database.DatosDePrueba
+import cl.kaiju.kaijuapp.ui.components.EstadoVacio
+import cl.kaiju.kaijuapp.ui.components.IndicadorStock
+import cl.kaiju.kaijuapp.ui.components.etiqueta
+import cl.kaiju.kaijuapp.ui.components.rememberFormatoFecha
+import cl.kaiju.kaijuapp.ui.components.rememberFormatoPrecio
+import cl.kaiju.kaijuapp.ui.theme.KaijuAppTheme
+import cl.kaiju.kaijuapp.ui.theme.StockCountStyle
+import java.text.DateFormat
+import java.util.Date
+
+/** RF-04. Muestra el historial en el orden recibido; el repositorio ya lo entrega del más reciente al más antiguo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PantallaDetalleProducto(
+    producto: Producto,
+    movimientos: List&lt;Movimiento&gt;,
+    nombresUsuarios: Map&lt;Int, String&gt;,
+    puedeEditar: Boolean,
+    onEditar: () -&gt; Unit,
+    onVolver: () -&gt; Unit,
+<span class="nc" id="L59">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L61">    val formatoFecha = rememberFormatoFecha()</span>
+
+<span class="nc" id="L63">    Scaffold(</span>
+<span class="nc" id="L64">        modifier = modifier,</span>
+<span class="nc" id="L65">        topBar = {</span>
+<span class="nc" id="L66">            TopAppBar(</span>
+<span class="nc" id="L67">                title = { Text(producto.nombre, maxLines = 1, overflow = TextOverflow.Ellipsis) },</span>
+<span class="nc" id="L68">                navigationIcon = {</span>
+<span class="nc" id="L69">                    IconButton(onClick = onVolver) {</span>
+<span class="nc" id="L70">                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.volver))</span>
+<span class="nc" id="L71">                    }</span>
+<span class="nc" id="L72">                },</span>
+<span class="nc" id="L73">                actions = {</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">                    if (puedeEditar) {</span>
+<span class="nc" id="L75">                        IconButton(onClick = onEditar) {</span>
+<span class="nc" id="L76">                            Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.detalle_editar))</span>
+<span class="nc" id="L77">                        }</span>
+                    }
+<span class="nc" id="L79">                }</span>
+            )
+<span class="nc" id="L81">        }</span>
+<span class="nc" id="L82">    ) { padding -&gt;</span>
+<span class="nc" id="L83">        LazyColumn(</span>
+<span class="nc" id="L84">            modifier = Modifier</span>
+<span class="nc" id="L85">                .fillMaxSize()</span>
+<span class="nc" id="L86">                .padding(padding),</span>
+<span class="nc" id="L87">            contentPadding = PaddingValues(16.dp),</span>
+<span class="nc" id="L88">            verticalArrangement = Arrangement.spacedBy(12.dp)</span>
+<span class="nc" id="L89">        ) {</span>
+<span class="nc" id="L90">            item { DatosProducto(producto) }</span>
+<span class="nc" id="L91">            item {</span>
+<span class="nc" id="L92">                Text(</span>
+<span class="nc" id="L93">                    text = stringResource(R.string.detalle_historial),</span>
+<span class="nc" id="L94">                    style = MaterialTheme.typography.headlineMedium,</span>
+<span class="nc" id="L95">                    modifier = Modifier.padding(top = 8.dp)</span>
+                )
+<span class="nc" id="L97">            }</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">            if (movimientos.isEmpty()) {</span>
+<span class="nc" id="L99">                item {</span>
+<span class="nc" id="L100">                    EstadoVacio(</span>
+<span class="nc" id="L101">                        icono = Icons.AutoMirrored.Filled.List,</span>
+<span class="nc" id="L102">                        mensaje = stringResource(R.string.detalle_historial_vacio)</span>
+                    )
+<span class="nc" id="L104">                }</span>
+            } else {
+<span class="nc" id="L106">                items(movimientos, key = { it.id }) { movimiento -&gt;</span>
+<span class="nc" id="L107">                    FilaMovimiento(</span>
+<span class="nc" id="L108">                        movimiento = movimiento,</span>
+<span class="nc" id="L109">                        nombreUsuario = nombresUsuarios[movimiento.usuario]</span>
+<span class="nc" id="L110">                            ?: stringResource(R.string.detalle_usuario_desconocido, movimiento.usuario),</span>
+<span class="nc" id="L111">                        formatoFecha = formatoFecha</span>
+                    )
+<span class="nc" id="L113">                }</span>
+            }
+<span class="nc" id="L115">        }</span>
+<span class="nc" id="L116">    }</span>
+<span class="nc" id="L117">}</span>
+
+@Composable
+<span class="nc" id="L120">private fun DatosProducto(producto: Producto) {</span>
+<span class="nc" id="L121">    val formatoPrecio = rememberFormatoPrecio()</span>
+<span class="nc" id="L122">    Card(modifier = Modifier.fillMaxWidth()) {</span>
+<span class="nc" id="L123">        Column(</span>
+<span class="nc" id="L124">            modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L125">            verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+        ) {
+<span class="nc" id="L127">            Text(</span>
+<span class="nc" id="L128">                text = stringResource(R.string.producto_codigo, producto.codigo),</span>
+<span class="nc" id="L129">                style = MaterialTheme.typography.labelMedium,</span>
+<span class="nc" id="L130">                color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+            )
+<span class="nc bnc" id="L132" title="All 2 branches missed.">            producto.codigoBarras?.let {</span>
+<span class="nc" id="L133">                Text(</span>
+<span class="nc" id="L134">                    text = stringResource(R.string.producto_codigo_barras, it),</span>
+<span class="nc" id="L135">                    style = MaterialTheme.typography.labelMedium,</span>
+<span class="nc" id="L136">                    color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+                )
+<span class="nc" id="L138">            }</span>
+<span class="nc" id="L139">            Text(</span>
+<span class="nc" id="L140">                text = stringResource(R.string.producto_categoria, producto.categoria),</span>
+<span class="nc" id="L141">                style = MaterialTheme.typography.bodyMedium</span>
+            )
+<span class="nc" id="L143">            Text(</span>
+<span class="nc" id="L144">                text = stringResource(R.string.detalle_tipo, producto.tipo),</span>
+<span class="nc" id="L145">                style = MaterialTheme.typography.bodyMedium</span>
+            )
+<span class="nc" id="L147">            Text(text = producto.descripcion, style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc bnc" id="L148" title="All 2 branches missed.">            producto.detalle?.let {</span>
+<span class="nc" id="L149">                Text(</span>
+<span class="nc" id="L150">                    text = it,</span>
+<span class="nc" id="L151">                    style = MaterialTheme.typography.bodyMedium,</span>
+<span class="nc" id="L152">                    color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+                )
+<span class="nc" id="L154">            }</span>
+<span class="nc" id="L155">            Text(</span>
+<span class="nc" id="L156">                text = formatoPrecio.format(producto.precio),</span>
+<span class="nc" id="L157">                style = MaterialTheme.typography.titleMedium,</span>
+<span class="nc" id="L158">                color = MaterialTheme.colorScheme.primary</span>
+            )
+<span class="nc" id="L160">            Row(</span>
+<span class="nc" id="L161">                modifier = Modifier.fillMaxWidth(),</span>
+<span class="nc" id="L162">                verticalAlignment = Alignment.CenterVertically,</span>
+<span class="nc" id="L163">                horizontalArrangement = Arrangement.SpaceBetween</span>
+            ) {
+<span class="nc" id="L165">                Column {</span>
+<span class="nc" id="L166">                    Text(</span>
+<span class="nc" id="L167">                        text = stringResource(R.string.detalle_disponible),</span>
+<span class="nc" id="L168">                        style = MaterialTheme.typography.labelSmall,</span>
+<span class="nc" id="L169">                        color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+                    )
+<span class="nc" id="L171">                    Text(</span>
+<span class="nc" id="L172">                        text = &quot;${producto.stockActual} ${stringResource(R.string.detalle_unidades)}&quot;,</span>
+<span class="nc" id="L173">                        style = StockCountStyle</span>
+                    )
+<span class="nc" id="L175">                    Text(</span>
+<span class="nc" id="L176">                        text = stringResource(R.string.detalle_stock_minimo, producto.stockMinimo),</span>
+<span class="nc" id="L177">                        style = MaterialTheme.typography.labelSmall,</span>
+<span class="nc" id="L178">                        color = MaterialTheme.colorScheme.onSurfaceVariant</span>
+                    )
+<span class="nc" id="L180">                }</span>
+<span class="nc" id="L181">                IndicadorStock(enAlerta = producto.enAlerta)</span>
+<span class="nc" id="L182">            }</span>
+<span class="nc" id="L183">        }</span>
+<span class="nc" id="L184">    }</span>
+<span class="nc" id="L185">}</span>
+
+@Composable
+<span class="nc" id="L188">private fun FilaMovimiento(movimiento: Movimiento, nombreUsuario: String, formatoFecha: DateFormat) {</span>
+    // Solo presentación: el signo indica si el movimiento sumó o restó unidades
+<span class="nc bnc" id="L190" title="All 4 branches missed.">    val (signo, color) = when (movimiento.tipo) {</span>
+<span class="nc" id="L191">        TipoMovimiento.ENTRADA -&gt; &quot;+&quot; to MaterialTheme.colorScheme.secondary</span>
+<span class="nc" id="L192">        TipoMovimiento.SALIDA_VENTA, TipoMovimiento.SALIDA_CONSUMO -&gt; &quot;−&quot; to MaterialTheme.colorScheme.error</span>
+<span class="nc" id="L193">        TipoMovimiento.AJUSTE -&gt; &quot;&quot; to MaterialTheme.colorScheme.tertiary</span>
+    }
+<span class="nc" id="L195">    Card(modifier = Modifier.fillMaxWidth()) {</span>
+<span class="nc" id="L196">        ListItem(</span>
+<span class="nc" id="L197">            headlineContent = { Text(movimiento.tipo.etiqueta(), style = MaterialTheme.typography.titleMedium) },</span>
+<span class="nc" id="L198">            supportingContent = {</span>
+<span class="nc" id="L199">                Column {</span>
+<span class="nc" id="L200">                    Text(</span>
+<span class="nc" id="L201">                        text = &quot;${formatoFecha.format(Date(movimiento.fecha))} · $nombreUsuario&quot;,</span>
+<span class="nc" id="L202">                        style = MaterialTheme.typography.labelSmall</span>
+                    )
+<span class="nc bnc" id="L204" title="All 8 branches missed.">                    movimiento.motivo?.takeIf { it.isNotBlank() }?.let {</span>
+<span class="nc" id="L205">                        Text(</span>
+<span class="nc" id="L206">                            text = stringResource(R.string.detalle_motivo, it),</span>
+<span class="nc" id="L207">                            style = MaterialTheme.typography.bodyMedium</span>
+                        )
+<span class="nc" id="L209">                    }</span>
+<span class="nc" id="L210">                }</span>
+<span class="nc" id="L211">            },</span>
+<span class="nc" id="L212">            trailingContent = {</span>
+<span class="nc" id="L213">                Text(text = &quot;$signo${movimiento.cantidad}&quot;, style = StockCountStyle, color = color)</span>
+<span class="nc" id="L214">            },</span>
+<span class="nc" id="L215">            colors = ListItemDefaults.colors(containerColor = Color.Transparent)</span>
+        )
+<span class="nc" id="L217">    }</span>
+<span class="nc" id="L218">}</span>
+
+<span class="nc" id="L220">private val movimientosDePrueba = listOf(</span>
+<span class="nc" id="L221">    Movimiento(4, &quot;P008&quot;, TipoMovimiento.AJUSTE, 1, &quot;Prenda con falla de estampado&quot;, 1_760_400_000_000, 2),</span>
+<span class="nc" id="L222">    Movimiento(3, &quot;P008&quot;, TipoMovimiento.SALIDA_VENTA, 10, null, 1_760_300_000_000, 3),</span>
+<span class="nc" id="L223">    Movimiento(2, &quot;P008&quot;, TipoMovimiento.SALIDA_CONSUMO, 2, &quot;Muestra para feria&quot;, 1_760_200_000_000, 2),</span>
+<span class="nc" id="L224">    Movimiento(1, &quot;P008&quot;, TipoMovimiento.ENTRADA, 15, null, 1_760_100_000_000, 1)</span>
+)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 900)
+@Composable
+<span class="nc" id="L229">private fun PantallaDetalleProductoPreview() {</span>
+<span class="nc" id="L230">    KaijuAppTheme {</span>
+<span class="nc" id="L231">        PantallaDetalleProducto(</span>
+<span class="nc" id="L232">            producto = DatosDePrueba.productos.first { it.codigo == &quot;P008&quot; },</span>
+<span class="nc" id="L233">            movimientos = movimientosDePrueba,</span>
+<span class="nc" id="L234">            nombresUsuarios = DatosDePrueba.usuarios.associate { it.id to it.nombre },</span>
+<span class="nc" id="L235">            puedeEditar = true,</span>
+<span class="nc" id="L236">            onEditar = {},</span>
+<span class="nc" id="L237">            onVolver = {}</span>
+        )
+<span class="nc" id="L239">    }</span>
+<span class="nc" id="L240">}</span>
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+<span class="nc" id="L244">private fun PantallaDetalleProductoSinHistorialPreview() {</span>
+<span class="nc" id="L245">    KaijuAppTheme {</span>
+<span class="nc" id="L246">        PantallaDetalleProducto(</span>
+<span class="nc" id="L247">            producto = DatosDePrueba.productos.first(),</span>
+<span class="nc" id="L248">            movimientos = emptyList(),</span>
+<span class="nc" id="L249">            nombresUsuarios = emptyMap(),</span>
+<span class="nc" id="L250">            puedeEditar = false,</span>
+<span class="nc" id="L251">            onEditar = {},</span>
+<span class="nc" id="L252">            onVolver = {}</span>
+        )
+<span class="nc" id="L254">    }</span>
+<span class="nc" id="L255">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UsuariosViewModel.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.viewmodel</a> &gt; <span class="el_source">UsuariosViewModel.kt</span></div><h1>UsuariosViewModel.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import cl.kaiju.kaijuapp.model.CuentaUsuario
+import cl.kaiju.kaijuapp.model.EventoUsuarios
+import cl.kaiju.kaijuapp.model.FormularioUsuarioErrores
+import cl.kaiju.kaijuapp.model.FormularioUsuarioEstado
+import cl.kaiju.kaijuapp.model.ListaUsuariosEstado
+import cl.kaiju.kaijuapp.model.ReglasUsuario
+import cl.kaiju.kaijuapp.model.Rol
+import cl.kaiju.kaijuapp.repository.ErrorBackend
+import cl.kaiju.kaijuapp.repository.UsuarioRepository
+import com.google.gson.JsonParseException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+// CRUD de usuarios del backend, solo para el Administrador. El backend vuelve a validar todo.
+<span class="fc" id="L25">class UsuariosViewModel(private val repository: UsuarioRepository) : ViewModel() {</span>
+<span class="fc" id="L26">    private val _lista = MutableStateFlow(ListaUsuariosEstado())</span>
+<span class="fc" id="L27">    val lista = _lista.asStateFlow()</span>
+<span class="fc" id="L28">    private val _formulario = MutableStateFlow(FormularioUsuarioEstado())</span>
+<span class="fc" id="L29">    val formulario = _formulario.asStateFlow()</span>
+<span class="fc" id="L30">    private val _guardando = MutableStateFlow(false)</span>
+<span class="fc" id="L31">    val guardando = _guardando.asStateFlow()</span>
+    // Errores que no son de un campo (por ejemplo cambiar el propio rol); la vista los muestra en el snackbar.
+<span class="fc" id="L33">    private val _mensaje = MutableStateFlow&lt;String?&gt;(null)</span>
+<span class="fc" id="L34">    val mensaje = _mensaje.asStateFlow()</span>
+<span class="fc" id="L35">    private val _evento = MutableStateFlow&lt;EventoUsuarios?&gt;(null)</span>
+<span class="fc" id="L36">    val evento = _evento.asStateFlow()</span>
+    // La lista se pide una vez por sesión; después se reutiliza y solo se recarga a pedido.
+    private var listaCargada = false
+
+    fun consumirEvento() {
+<span class="fc" id="L41">        _evento.value = null</span>
+<span class="fc" id="L42">    }</span>
+
+    fun mensajeMostrado() {
+<span class="fc" id="L45">        _mensaje.value = null</span>
+<span class="fc" id="L46">    }</span>
+
+    fun cargarSiHaceFalta() {
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (!listaCargada) cargar()</span>
+<span class="fc" id="L50">    }</span>
+
+    fun cargar() {
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (_lista.value.cargando) return</span>
+<span class="fc" id="L54">        _lista.update { it.copy(cargando = true, error = null) }</span>
+<span class="fc" id="L55">        viewModelScope.launch {</span>
+<span class="fc" id="L56">            try {</span>
+<span class="fc" id="L57">                _lista.value = ListaUsuariosEstado(usuarios = repository.listar())</span>
+<span class="fc" id="L58">                listaCargada = true</span>
+<span class="nc" id="L59">            } catch (e: CancellationException) {</span>
+<span class="nc" id="L60">                throw e</span>
+<span class="fc" id="L61">            } catch (e: Exception) {</span>
+<span class="fc" id="L62">                _lista.update { it.copy(cargando = false, error = mensajeDe(e)) }</span>
+            }
+<span class="fc" id="L64">        }</span>
+<span class="fc" id="L65">    }</span>
+
+    // Al cerrar sesión no queda la lista ni un formulario a medias para el siguiente perfil.
+    fun limpiar() {
+<span class="fc" id="L69">        listaCargada = false</span>
+<span class="fc" id="L70">        _lista.value = ListaUsuariosEstado()</span>
+<span class="fc" id="L71">        _formulario.value = FormularioUsuarioEstado()</span>
+<span class="fc" id="L72">        _mensaje.value = null</span>
+<span class="fc" id="L73">        _evento.value = null</span>
+<span class="fc" id="L74">    }</span>
+
+    fun prepararNuevo() {
+<span class="fc" id="L77">        _formulario.value = FormularioUsuarioEstado()</span>
+<span class="fc" id="L78">    }</span>
+
+    fun prepararEdicion(usuario: CuentaUsuario) {
+<span class="fc" id="L81">        _formulario.value = FormularioUsuarioEstado(</span>
+<span class="fc" id="L82">            id = usuario.id, nombre = usuario.nombre, correo = usuario.correo, rol = usuario.rol</span>
+        )
+<span class="fc" id="L84">    }</span>
+
+<span class="fc" id="L86">    fun actualizarNombre(valor: String) = _formulario.update {</span>
+<span class="fc" id="L87">        it.copy(nombre = valor, errores = it.errores.copy(nombre = null))</span>
+<span class="fc" id="L88">    }</span>
+
+<span class="fc" id="L90">    fun actualizarCorreo(valor: String) = _formulario.update {</span>
+<span class="fc" id="L91">        it.copy(correo = valor, errores = it.errores.copy(correo = null))</span>
+<span class="fc" id="L92">    }</span>
+
+<span class="fc" id="L94">    fun actualizarContrasena(valor: String) = _formulario.update {</span>
+<span class="fc" id="L95">        it.copy(contrasena = valor, errores = it.errores.copy(contrasena = null))</span>
+<span class="fc" id="L96">    }</span>
+
+<span class="fc" id="L98">    fun actualizarRol(valor: Rol) = _formulario.update {</span>
+<span class="fc" id="L99">        it.copy(rol = valor, errores = it.errores.copy(rol = null))</span>
+<span class="fc" id="L100">    }</span>
+
+    fun guardar() {
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (_guardando.value) return</span>
+<span class="fc" id="L104">        val estado = _formulario.value</span>
+<span class="fc" id="L105">        val errores = validar(estado)</span>
+<span class="fc" id="L106">        _formulario.update { it.copy(errores = errores) }</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (errores.hayErrores) return</span>
+
+<span class="fc" id="L109">        val nombre = estado.nombre.trim()</span>
+<span class="fc" id="L110">        val correo = ReglasUsuario.normalizarCorreo(estado.correo)</span>
+<span class="fc" id="L111">        val rol = estado.rol!!</span>
+<span class="fc" id="L112">        _guardando.value = true</span>
+<span class="fc" id="L113">        viewModelScope.launch {</span>
+<span class="fc" id="L114">            try {</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">                val guardado = if (estado.id == null) {</span>
+<span class="fc" id="L116">                    repository.crear(nombre, correo, estado.contrasena, rol)</span>
+                } else {
+<span class="fc bfc" id="L118" title="All 4 branches covered.">                    repository.actualizar(estado.id, nombre, correo, estado.contrasena.ifEmpty { null }, rol)</span>
+                }
+                // Se actualiza la lista sin volver a pedirla al backend.
+<span class="fc" id="L121">                _lista.update { lista -&gt;</span>
+<span class="fc" id="L122">                    lista.copy(usuarios = (lista.usuarios.filter { it.id != guardado.id } + guardado).sortedBy { it.id })</span>
+                }
+<span class="fc" id="L124">                _formulario.value = FormularioUsuarioEstado()</span>
+<span class="fc" id="L125">                _evento.value = EventoUsuarios.Guardado</span>
+<span class="nc" id="L126">            } catch (e: CancellationException) {</span>
+<span class="nc" id="L127">                throw e</span>
+<span class="fc" id="L128">            } catch (e: ErrorBackend) {</span>
+<span class="fc" id="L129">                val porCampo = FormularioUsuarioErrores(</span>
+<span class="fc" id="L130">                    nombre = e.detalles[&quot;nombre&quot;], correo = e.detalles[&quot;correo&quot;],</span>
+<span class="fc" id="L131">                    contrasena = e.detalles[&quot;contrasena&quot;], rol = e.detalles[&quot;rol&quot;]</span>
+                )
+<span class="fc" id="L133">                _formulario.update { it.copy(errores = porCampo) }</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">                if (!porCampo.hayErrores) _mensaje.value = mensajeDe(e)</span>
+<span class="fc" id="L135">            } catch (e: Exception) {</span>
+<span class="fc" id="L136">                _mensaje.value = mensajeDe(e)</span>
+            } finally {
+<span class="fc" id="L138">                _guardando.value = false</span>
+            }
+<span class="fc" id="L140">        }</span>
+<span class="fc" id="L141">    }</span>
+
+    fun eliminar(usuario: CuentaUsuario) {
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (_guardando.value) return</span>
+<span class="fc" id="L145">        _guardando.value = true</span>
+<span class="fc" id="L146">        viewModelScope.launch {</span>
+<span class="fc" id="L147">            try {</span>
+<span class="fc" id="L148">                repository.eliminar(usuario.id)</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">                _lista.update { lista -&gt; lista.copy(usuarios = lista.usuarios.filter { it.id != usuario.id }) }</span>
+<span class="fc" id="L150">                _evento.value = EventoUsuarios.Eliminado(usuario.nombre)</span>
+<span class="nc" id="L151">            } catch (e: CancellationException) {</span>
+<span class="nc" id="L152">                throw e</span>
+<span class="fc" id="L153">            } catch (e: Exception) {</span>
+<span class="fc" id="L154">                _mensaje.value = mensajeDe(e)</span>
+            } finally {
+<span class="fc" id="L156">                _guardando.value = false</span>
+            }
+<span class="fc" id="L158">        }</span>
+<span class="fc" id="L159">    }</span>
+
+    private fun validar(estado: FormularioUsuarioEstado): FormularioUsuarioErrores {
+<span class="fc" id="L162">        val nombre = estado.nombre.trim()</span>
+<span class="fc" id="L163">        val correo = ReglasUsuario.normalizarCorreo(estado.correo)</span>
+<span class="fc" id="L164">        val contrasena = estado.contrasena</span>
+<span class="fc" id="L165">        return FormularioUsuarioErrores(</span>
+<span class="fc" id="L166">            nombre = when {</span>
+<span class="fc bfc" id="L167" title="All 4 branches covered.">                nombre.isEmpty() -&gt; &quot;Ingresa el nombre&quot;</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">                nombre.length &gt; ReglasUsuario.LARGO_MAXIMO -&gt; &quot;Máximo ${ReglasUsuario.LARGO_MAXIMO} caracteres&quot;</span>
+<span class="fc" id="L169">                else -&gt; null</span>
+            },
+<span class="fc" id="L171">            correo = when {</span>
+<span class="fc bfc" id="L172" title="All 4 branches covered.">                correo.isEmpty() -&gt; &quot;Ingresa el correo&quot;</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">                !ReglasUsuario.correoValido(correo) -&gt; &quot;Ingresa un correo válido&quot;</span>
+<span class="fc" id="L174">                else -&gt; null</span>
+            },
+            // Al editar, vacía significa que no se cambia.
+<span class="fc" id="L177">            contrasena = when {</span>
+<span class="fc bfc" id="L178" title="All 6 branches covered.">                contrasena.isEmpty() &amp;&amp; !estado.esEdicion -&gt; &quot;Ingresa una contraseña&quot;</span>
+<span class="fc bfc" id="L179" title="All 10 branches covered.">                contrasena.isNotEmpty() &amp;&amp; contrasena.length !in ReglasUsuario.largoContrasena -&gt;</span>
+<span class="fc" id="L180">                    &quot;Debe tener entre ${ReglasUsuario.largoContrasena.first} y ${ReglasUsuario.largoContrasena.last} caracteres&quot;</span>
+<span class="fc" id="L181">                else -&gt; null</span>
+            },
+<span class="fc bfc" id="L183" title="All 2 branches covered.">            rol = if (estado.rol == null) &quot;Selecciona un rol&quot; else null</span>
+        )
+    }
+
+<span class="fc" id="L187">    private fun mensajeDe(error: Exception): String = when {</span>
+<span class="fc bfc" id="L188" title="All 4 branches covered.">        error is ErrorBackend &amp;&amp; error.status == 401 -&gt; &quot;Tu sesión expiró. Cierra sesión y vuelve a ingresar.&quot;</span>
+<span class="fc bfc" id="L189" title="All 4 branches covered.">        error is ErrorBackend &amp;&amp; error.status == 403 -&gt; &quot;Solo el Administrador puede gestionar usuarios.&quot;</span>
+<span class="pc bpc" id="L190" title="1 of 4 branches missed.">        error is ErrorBackend -&gt; error.message ?: &quot;El servidor rechazó la operación.&quot;</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        error is IOException -&gt; &quot;No se pudo conectar con el servidor. Revisa tu conexión e intenta nuevamente.&quot;</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        error is JsonParseException -&gt; &quot;El servidor respondió en un formato inesperado.&quot;</span>
+<span class="fc" id="L193">        else -&gt; &quot;Ocurrió un error inesperado. Intenta nuevamente.&quot;</span>
+<span class="fc" id="L194">    }</span>
+
+    companion object {
+<span class="nc" id="L197">        fun factory(repository: UsuarioRepository) = viewModelFactory {</span>
+<span class="nc" id="L198">            initializer { UsuariosViewModel(repository) }</span>
+<span class="nc" id="L199">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

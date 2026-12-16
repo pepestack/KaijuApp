@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AvisoNotificaciones.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.ui.components</a> &gt; <span class="el_source">AvisoNotificaciones.kt</span></div><h1>AvisoNotificaciones.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.ui.components
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import cl.kaiju.kaijuapp.R
+
+/**
+ * Aviso que aparece solo mientras las notificaciones de stock bajo están desactivadas y sigue el
+ * flujo de la Guía 11: verifica, explica si Android lo sugiere, pide el permiso y, si el usuario
+ * dice que no, la app sigue (las alertas se ven igual en su pestaña). Si ya no se puede pedir
+ * (rechazó dos veces, o Android 12 o menos con los avisos apagados) lleva a Ajustes.
+ */
+// el permiso solo se pide cuando sePuedePedir ya confirmo android 13 o mas, lint no alcanza a verlo dentro de los lambdas
+@SuppressLint(&quot;InlinedApi&quot;)
+@Composable
+fun AvisoNotificaciones(
+    onConcedido: () -&gt; Unit,
+    onSinPermiso: () -&gt; Unit,
+<span class="nc" id="L52">    modifier: Modifier = Modifier</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">) {</span>
+<span class="nc" id="L54">    val context = LocalContext.current</span>
+<span class="nc" id="L55">    val activity = LocalActivity.current</span>
+    // en android 13 o mas es false si falta el permiso; en versiones anteriores refleja el interruptor de ajustes
+<span class="nc" id="L57">    var activas by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }</span>
+<span class="nc" id="L58">    var mostrarExplicacion by rememberSaveable { mutableStateOf(false) }</span>
+    // tras rechazar dos veces android ya no muestra el dialogo, desde ahi solo queda ir a ajustes
+<span class="nc" id="L60">    var denegadoPermanente by rememberSaveable { mutableStateOf(false) }</span>
+
+    // se vuelve a revisar cada vez que la app pasa a primer plano por ejemplo al volver de ajustes
+    // asi el aviso desaparece si el usuario los activo alla, o vuelve si los quito
+<span class="nc" id="L64">    LifecycleResumeEffect(Unit) {</span>
+<span class="nc" id="L65">        activas = NotificationManagerCompat.from(context).areNotificationsEnabled()</span>
+<span class="nc" id="L66">        onPauseOrDispose { }</span>
+    }
+
+    // el launcher recibe la respuesta del dialogo del sistema
+<span class="nc bnc" id="L70" title="All 4 branches missed.">    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido -&gt;</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        if (concedido) {</span>
+<span class="nc" id="L72">            activas = true</span>
+<span class="nc" id="L73">            onConcedido()</span>
+        } else {
+            // si despues de rechazar android ya no sugiere explicar es porque no va a volver a preguntar
+<span class="nc bnc" id="L76" title="All 4 branches missed.">            denegadoPermanente = activity != null &amp;&amp; Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.TIRAMISU &amp;&amp;</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">                !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)</span>
+<span class="nc" id="L78">            onSinPermiso()</span>
+        }
+<span class="nc" id="L80">    }</span>
+
+<span class="nc bnc" id="L82" title="All 2 branches missed.">    if (activas) return</span>
+
+    // el permiso solo existe desde android 13; antes los avisos se apagan a mano en ajustes
+<span class="nc bnc" id="L85" title="All 4 branches missed.">    val sePuedePedir = Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.TIRAMISU &amp;&amp; !denegadoPermanente &amp;&amp;</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=</span>
+        PackageManager.PERMISSION_GRANTED
+
+<span class="nc" id="L89">    Card(</span>
+<span class="nc" id="L90">        modifier = modifier.fillMaxWidth(),</span>
+<span class="nc" id="L91">        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)</span>
+<span class="nc" id="L92">    ) {</span>
+<span class="nc" id="L93">        Column(</span>
+<span class="nc" id="L94">            modifier = Modifier.padding(16.dp),</span>
+<span class="nc" id="L95">            verticalArrangement = Arrangement.spacedBy(8.dp)</span>
+        ) {
+<span class="nc" id="L97">            Text(stringResource(R.string.avisos_titulo), style = MaterialTheme.typography.titleSmall)</span>
+<span class="nc" id="L98">            Text(stringResource(R.string.avisos_texto), style = MaterialTheme.typography.bodyMedium)</span>
+<span class="nc" id="L99">            Button(onClick = {</span>
+<span class="nc" id="L100">                when {</span>
+                    // la pantalla de notificaciones de la app existe desde android 8, antes se abre la ficha de la app
+<span class="nc bnc" id="L102" title="All 2 branches missed.">                    !sePuedePedir -&gt; context.startActivity(</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">                        if (Build.VERSION.SDK_INT &gt;= Build.VERSION_CODES.O) {</span>
+<span class="nc" id="L104">                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)</span>
+<span class="nc" id="L105">                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)</span>
+                        } else {
+<span class="nc" id="L107">                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts(&quot;package&quot;, context.packageName, null))</span>
+                        }
+                    )
+                    // android sugiere explicar antes porque el usuario ya rechazo una vez
+<span class="nc bnc" id="L111" title="All 4 branches missed.">                    activity != null &amp;&amp; ActivityCompat.shouldShowRequestPermissionRationale(</span>
+<span class="nc" id="L112">                        activity, Manifest.permission.POST_NOTIFICATIONS</span>
+<span class="nc" id="L113">                    ) -&gt; mostrarExplicacion = true</span>
+<span class="nc" id="L114">                    else -&gt; launcher.launch(Manifest.permission.POST_NOTIFICATIONS)</span>
+                }
+<span class="nc" id="L116">            }) {</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">                Text(stringResource(if (sePuedePedir) R.string.avisos_activar else R.string.avisos_abrir_ajustes))</span>
+<span class="nc" id="L118">            }</span>
+<span class="nc" id="L119">        }</span>
+<span class="nc" id="L120">    }</span>
+
+    // explicacion propia el dialogo del sistema no se puede cambiar pero este si, siempre con opcion de decir que no
+<span class="nc bnc" id="L123" title="All 2 branches missed.">    if (mostrarExplicacion) {</span>
+<span class="nc" id="L124">        AlertDialog(</span>
+<span class="nc" id="L125">            onDismissRequest = { mostrarExplicacion = false },</span>
+<span class="nc" id="L126">            title = { Text(stringResource(R.string.avisos_explicacion_titulo)) },</span>
+<span class="nc" id="L127">            text = { Text(stringResource(R.string.avisos_explicacion_texto)) },</span>
+<span class="nc" id="L128">            confirmButton = {</span>
+<span class="nc" id="L129">                TextButton(onClick = {</span>
+<span class="nc" id="L130">                    mostrarExplicacion = false</span>
+<span class="nc" id="L131">                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)</span>
+<span class="nc" id="L132">                }) { Text(stringResource(R.string.avisos_continuar)) }</span>
+<span class="nc" id="L133">            },</span>
+<span class="nc" id="L134">            dismissButton = {</span>
+<span class="nc" id="L135">                TextButton(onClick = {</span>
+<span class="nc" id="L136">                    mostrarExplicacion = false</span>
+<span class="nc" id="L137">                    onSinPermiso()</span>
+<span class="nc" id="L138">                }) { Text(stringResource(R.string.avisos_ahora_no)) }</span>
+<span class="nc" id="L139">            }</span>
+        )
+    }
+<span class="nc" id="L142">}</span>
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>

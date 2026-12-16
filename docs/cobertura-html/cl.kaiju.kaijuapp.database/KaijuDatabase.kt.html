@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>KaijuDatabase.kt</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=0;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">debug</a> &gt; <a href="index.source.html" class="el_package">cl.kaiju.kaijuapp.database</a> &gt; <span class="el_source">KaijuDatabase.kt</span></div><h1>KaijuDatabase.kt</h1><pre class="source lang-java linenums">package cl.kaiju.kaijuapp.database
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import cl.kaiju.kaijuapp.model.Movimiento
+import cl.kaiju.kaijuapp.model.Producto
+import cl.kaiju.kaijuapp.model.Usuario
+
+<span class="nc" id="L13">@Database(entities = [Producto::class, Movimiento::class, Usuario::class], version = 2, exportSchema = false)</span>
+<span class="nc" id="L14">abstract class KaijuDatabase : RoomDatabase() {</span>
+    abstract fun inventarioDao(): InventarioDao
+
+    companion object {
+        // v2 agrega el código de barras sin borrar el inventario ya guardado en el teléfono.
+        // El nombre del índice es el que Room genera; si no coincide falla al abrir la base.
+<span class="nc" id="L20">        val MIGRACION_1_2 = object : Migration(1, 2) {</span>
+            override fun migrate(db: SupportSQLiteDatabase) {
+<span class="nc" id="L22">                db.execSQL(&quot;ALTER TABLE productos ADD COLUMN codigoBarras TEXT&quot;)</span>
+<span class="nc" id="L23">                db.execSQL(&quot;CREATE UNIQUE INDEX IF NOT EXISTS index_productos_codigoBarras ON productos (codigoBarras)&quot;)</span>
+<span class="nc" id="L24">            }</span>
+        }
+
+        @Volatile private var instancia: KaijuDatabase? = null
+
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        fun obtenerInstancia(context: Context): KaijuDatabase = instancia ?: synchronized(this) {</span>
+<span class="nc bnc" id="L30" title="All 2 branches missed.">            instancia ?: crear(context, &quot;kaiju.db&quot;).also { instancia = it }</span>
+<span class="nc" id="L31">        }</span>
+
+        /** También permite probar una base separada, sin tocar el inventario de la aplicación. */
+<span class="nc" id="L34">        fun crear(context: Context, nombre: String): KaijuDatabase = Room.databaseBuilder(</span>
+<span class="nc" id="L35">            context.applicationContext, KaijuDatabase::class.java, nombre</span>
+<span class="nc" id="L36">        ).addCallback(object : Callback() {</span>
+            override fun onCreate(db: SupportSQLiteDatabase) {
+<span class="nc" id="L38">                super.onCreate(db)</span>
+                // onCreate ocurre solo al crear el archivo, dentro de la transacción de creación.
+                // Los parámetros enlazados evitan concatenar datos en las sentencias SQL.
+<span class="nc" id="L41">                DatosDePrueba.usuarios.forEach { usuario -&gt;</span>
+<span class="nc" id="L42">                    db.execSQL(&quot;INSERT INTO usuarios (id, nombre, rol) VALUES (?, ?, ?)&quot;,</span>
+<span class="nc" id="L43">                        arrayOf&lt;Any?&gt;(usuario.id, usuario.nombre, usuario.rol.name))</span>
+<span class="nc" id="L44">                }</span>
+<span class="nc" id="L45">                DatosDePrueba.productos.forEach { producto -&gt;</span>
+<span class="nc" id="L46">                    db.execSQL(&quot;&quot;&quot;INSERT INTO productos</span>
+                        (codigo, nombre, descripcion, categoria, tipo, precio, stockActual, stockMinimo, detalle, codigoBarras)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)&quot;&quot;&quot;,
+<span class="nc" id="L49">                        arrayOf&lt;Any?&gt;(producto.codigo, producto.nombre, producto.descripcion,</span>
+<span class="nc" id="L50">                            producto.categoria, producto.tipo, producto.precio, producto.stockActual,</span>
+<span class="nc" id="L51">                            producto.stockMinimo, producto.detalle, producto.codigoBarras))</span>
+<span class="nc" id="L52">                }</span>
+<span class="nc" id="L53">            }</span>
+<span class="nc" id="L54">        }).addMigrations(MIGRACION_1_2).build()</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span>Generated by the Android Gradle plugin 9.4.1</div></body></html>
